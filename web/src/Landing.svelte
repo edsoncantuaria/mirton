@@ -1,7 +1,7 @@
 <script lang="ts">
   import { money } from "./ui";
   import Logo from "./ui/Logo.svelte";
-  import Select from "./ui/Select.svelte";
+  import LanguagePicker from "./ui/LanguagePicker.svelte";
 
   let {
     t,
@@ -107,13 +107,8 @@
     <div class="brand"><Logo size={24} /><strong>Alvra</strong></div>
     <div class="top-actions">
       <div class="locale">
-        <Select
+        <LanguagePicker
           value={locale}
-          options={[
-            { value: "pt-BR", label: "Português" },
-            { value: "en", label: "English" },
-            { value: "es", label: "Español" },
-          ]}
           label={t("Idioma")}
           onchange={setLocale}
         />
@@ -261,7 +256,7 @@
     gap: 8px;
   }
   .locale {
-    width: 128px;
+    width: auto;
   }
   main {
     max-width: 1040px;

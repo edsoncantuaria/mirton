@@ -17,7 +17,7 @@
   import type { Data, Field, Me, Plan, Report, Row } from "./types";
   import { competenceLabel, currentCompetence, type Locale } from "./ui";
   import FormModal from "./ui/FormModal.svelte";
-  import Select from "./ui/Select.svelte";
+  import LanguagePicker from "./ui/LanguagePicker.svelte";
 
   let locale = $state<Locale>(
     (localStorage.getItem("alvra-locale") as Locale) || "pt-BR",
@@ -216,13 +216,8 @@
         </div>
         <div class="head-actions">
           <div class="locale">
-            <Select
+            <LanguagePicker
               value={locale}
-              options={[
-                { value: "pt-BR", label: "Português" },
-                { value: "en", label: "English" },
-                { value: "es", label: "Español" },
-              ]}
               label={t("Idioma")}
               onchange={setLocale}
             />
