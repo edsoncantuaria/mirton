@@ -405,4 +405,9 @@ export const EN: Record<string, string> = {
     "Maintenance, property tax or another owner deduction.",
   "Hidráulica, elétrica, pintura…": "Plumbing, electrical, painting…",
   "Portal, indicação, placa…": "Portal, referral, sign…",
+  "Ver minha carteira": "See my portfolio",
+  "Buscar imóvel, pessoa ou contrato": "Search property, person or contract",
+  "Minha conta": "My account",
+  "Ver contratos": "See contracts",
+  "Nada pedindo atenção agora.": "Nothing needs attention right now.",
 };

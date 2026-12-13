@@ -43,3 +43,6 @@ export const NAV: { id: Section; label: string; icon: string }[] = [
   { id: "report", label: "Relatório", icon: "M5 20V10M12 20V4M19 20v-7" },
   { id: "plan", label: "Plano", icon: "M4 8h16v10H4zM4 8l3-4h10l3 4" },
 ];
+
+export const PRIMARY_NAV = NAV.slice(0, 6);
+export const MORE_NAV = NAV.slice(6);

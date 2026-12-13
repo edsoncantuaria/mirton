@@ -10,6 +10,7 @@
     t,
     competence,
     openCheckout,
+    go,
   }: {
     section: "home" | "report" | "plan";
     data: Data;
@@ -25,52 +26,107 @@
         installments: number,
       ) => Promise<Row>;
     }) => void;
+    go: (section: string) => void;
   } = $props();
   const report = $derived(data.report);
 </script>
 
 {#if section === "home" || section === "report"}
   {#if report}
-    <div class="kpi-row">
-      <div class="kpi">
-        <span>{t("Ocupação da carteira")}</span><strong
-          >{report.properties.occupancyPct.toLocaleString("pt-BR")}%</strong
-        ><small
-          >{report.properties.rented}
+    {#if section === "home"}
+      <div class="home-head">
+        <p class="muted summary-line">
+          {t("Ocupação da carteira")}
+          {report.properties.occupancyPct.toLocaleString("pt-BR")}% ·
+          {report.properties.rented}
           {t("de")}
           {report.properties.total}
-          {t("imóveis alugados")}</small
-        >
-      </div>
-      <div class="kpi">
-        <span>{t("Recebido no mês")}</span><strong
-          >{money(report.rent.receivedCents)}</strong
-        ><small
-          >{t("de")}
+          {t("imóveis alugados")} · {t("Recebido no mês")}
+          {money(report.rent.receivedCents)}
+          {t("de")}
           {money(report.rent.expectedCents)}
-          {t("esperados")}</small
+        </p>
+        <span class="spacer"></span>
+        <button class="btn btn-primary" onclick={() => go("properties")}
+          >{t("Ver minha carteira")}</button
         >
       </div>
-      <div class="kpi">
-        <span>{t("Inadimplência")}</span><strong
-          >{money(report.rent.overdueCents)}</strong
-        ><small>{report.rent.overdueCount} {t("aluguéis vencidos")}</small>
+      {#if report.rent.overdueCount || report.payouts.pendingCents || report.properties.available || report.tickets.open}
+        <div class="exception-row">
+          {#if report.rent.overdueCount}
+            <button class="exception-chip" onclick={() => go("rent")}>
+              <span class="dot err"></span>{t("Inadimplência")} ·
+              {money(report.rent.overdueCents)} · {report.rent.overdueCount}
+              {t("aluguéis vencidos")}
+            </button>
+          {/if}
+          {#if report.payouts.pendingCents}
+            <button class="exception-chip" onclick={() => go("payouts")}>
+              <span class="dot warn"></span>{t("Repasses pendentes")} ·
+              {money(report.payouts.pendingCents)}
+            </button>
+          {/if}
+          {#if report.properties.available}
+            <button class="exception-chip" onclick={() => go("properties")}>
+              <span class="dot"></span>{report.properties.available}
+              {t("imóveis disponíveis")} · {t("Vacância média")}
+              {report.properties.avgVacancyDays}
+              {t("dias")}
+            </button>
+          {/if}
+          {#if report.tickets.open}
+            <button class="exception-chip" onclick={() => go("tickets")}>
+              <span class="dot warn"></span>{t("Chamados abertos")} ·
+              {report.tickets.open}
+            </button>
+          {/if}
+        </div>
+      {:else}
+        <p class="muted">{t("Nada pedindo atenção agora.")}</p>
+      {/if}
+    {:else}
+      <div class="kpi-row">
+        <div class="kpi">
+          <span>{t("Ocupação da carteira")}</span><strong
+            >{report.properties.occupancyPct.toLocaleString("pt-BR")}%</strong
+          ><small
+            >{report.properties.rented}
+            {t("de")}
+            {report.properties.total}
+            {t("imóveis alugados")}</small
+          >
+        </div>
+        <div class="kpi">
+          <span>{t("Recebido no mês")}</span><strong
+            >{money(report.rent.receivedCents)}</strong
+          ><small
+            >{t("de")}
+            {money(report.rent.expectedCents)}
+            {t("esperados")}</small
+          >
+        </div>
+        <div class="kpi">
+          <span>{t("Inadimplência")}</span><strong
+            >{money(report.rent.overdueCents)}</strong
+          ><small>{report.rent.overdueCount} {t("aluguéis vencidos")}</small>
+        </div>
+        <div class="kpi">
+          <span>{t("Repasses pendentes")}</span><strong
+            >{money(report.payouts.pendingCents)}</strong
+          ><small
+            >{t("taxa do mês")}: {money(report.payouts.adminFeeCents)}</small
+          >
+        </div>
+        <div class="kpi">
+          <span>{t("Vacância média")}</span><strong
+            >{report.properties.avgVacancyDays} {t("dias")}</strong
+          ><small
+            >{report.properties.available}
+            {t("imóveis disponíveis")}</small
+          >
+        </div>
       </div>
-      <div class="kpi">
-        <span>{t("Repasses pendentes")}</span><strong
-          >{money(report.payouts.pendingCents)}</strong
-        ><small>{t("taxa do mês")}: {money(report.payouts.adminFeeCents)}</small
-        >
-      </div>
-      <div class="kpi">
-        <span>{t("Vacância média")}</span><strong
-          >{report.properties.avgVacancyDays} {t("dias")}</strong
-        ><small
-          >{report.properties.available}
-          {t("imóveis disponíveis")}</small
-        >
-      </div>
-    </div>
+    {/if}
     <div class="grid-2">
       <section class="panel">
         <h3>{t("Contratos vencendo em 90 dias")}</h3>
@@ -285,6 +341,36 @@
 {/if}
 
 <style>
+  .home-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .summary-line {
+    font-variant-numeric: tabular-nums;
+    margin: 0;
+  }
+  .exception-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .exception-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 12px;
+    min-height: 36px;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+  }
   .grid-2 {
     display: grid;
     grid-template-columns: 1fr 1fr;
