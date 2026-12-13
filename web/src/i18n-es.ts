@@ -406,4 +406,9 @@ export const ES: Record<string, string> = {
     "Mantenimiento, impuesto u otro descuento del propietario.",
   "Hidráulica, elétrica, pintura…": "Plomería, electricidad, pintura…",
   "Portal, indicação, placa…": "Portal, recomendación, cartel…",
+  "Ver minha carteira": "Ver mi cartera",
+  "Buscar imóvel, pessoa ou contrato": "Buscar inmueble, persona o contrato",
+  "Minha conta": "Mi cuenta",
+  "Ver contratos": "Ver contratos",
+  "Nada pedindo atenção agora.": "Nada pide atención ahora.",
 };

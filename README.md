@@ -6,6 +6,8 @@ I run my real estate agency without spreadsheets: properties and people with
 photos, leases with IGP-M/IPCA adjustment, rent collection, owner payout,
 inspections, maintenance, leasing funnel and portfolio report.
 
+The home opens with exceptions only and one portfolio call to action; navigation has six primary sections plus More, global search in the header, account in a menu and actionable toasts.
+
 ![Alvra home](capturas/inicio-1440.png)
 ![Alvra properties](capturas/imoveis-1440.png)
 ![Alvra mobile](capturas/inicio-390.png)

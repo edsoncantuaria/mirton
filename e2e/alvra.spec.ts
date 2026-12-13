@@ -164,11 +164,17 @@ test("fluxo completo da locação", async ({ page }) => {
   });
 
   await page.reload();
-  await page.getByRole("button", { name: "Vistorias" }).first().click();
+  await expect(
+    page.getByRole("button", { name: "Ver minha carteira" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Mais" }).first().click();
+  await page.getByRole("menuitem", { name: "Vistorias" }).click();
   await expect(page.getByText("Paulo")).toBeVisible();
-  await page.getByRole("button", { name: "Funil" }).first().click();
+  await page.getByRole("button", { name: "Mais" }).first().click();
+  await page.getByRole("menuitem", { name: "Funil" }).click();
   await expect(page.getByText("Lucas Vieira").first()).toBeVisible();
-  await page.getByRole("button", { name: "Relatório" }).first().click();
+  await page.getByRole("button", { name: "Mais" }).first().click();
+  await page.getByRole("menuitem", { name: "Relatório" }).click();
   await expect(page.getByText("Relatório da carteira")).toBeVisible();
   await expect(page.getByText("100%").first()).toBeVisible();
 

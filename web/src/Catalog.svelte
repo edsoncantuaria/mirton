@@ -18,13 +18,19 @@
     t,
     reload,
     notify,
+    go,
     confirmAction,
   }: {
     section: "properties" | "people";
     data: Data;
     t: (s: string) => string;
     reload: () => Promise<void>;
-    notify: (msg: string, error?: boolean) => void;
+    notify: (
+      msg: string,
+      error?: boolean,
+      action?: { label: string; run: () => void },
+    ) => void;
+    go: (section: string) => void;
     confirmAction: (msg: string, action: () => Promise<void>) => void;
   } = $props();
 
@@ -105,7 +111,10 @@
       submit: async (values) => {
         if (row) await put(`/api/properties/${row.id}`, values);
         else await post("/api/properties", values);
-        notify(t("Imóvel salvo."));
+        notify(t("Imóvel salvo."), false, {
+          label: t("Ver contratos"),
+          run: () => go("contracts"),
+        });
         await reload();
       },
     };
@@ -127,7 +136,10 @@
       submit: async (values) => {
         if (row) await put(`/api/people/${row.id}`, values);
         else await post("/api/people", values);
-        notify(t("Pessoa salva."));
+        notify(t("Pessoa salva."), false, {
+          label: t("Ver contratos"),
+          run: () => go("contracts"),
+        });
         await reload();
       },
     };

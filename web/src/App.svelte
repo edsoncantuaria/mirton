@@ -28,7 +28,14 @@
   let resetToken = $state("");
   let section = $state<Section>("home");
   let competence = $state(currentCompetence());
-  let toast = $state<{ msg: string; error: boolean } | null>(null);
+  let toast = $state<{
+    msg: string;
+    error: boolean;
+    actionLabel?: string;
+    action?: () => void;
+  } | null>(null);
+  let accountOpen = $state(false);
+  let globalQuery = $state("");
   let confirmState = $state<{
     msg: string;
     action: () => Promise<void>;
@@ -52,10 +59,46 @@
     charges: [],
   });
 
-  function notify(msg: string, error = false) {
-    toast = { msg, error };
-    setTimeout(() => (toast = null), 4200);
+  function notify(
+    msg: string,
+    error = false,
+    action?: { label: string; run: () => void },
+  ) {
+    toast = { msg, error, actionLabel: action?.label, action: action?.run };
+    setTimeout(() => (toast = null), 6000);
   }
+  const globalResults = $derived.by(() => {
+    const q = globalQuery.trim().toLowerCase();
+    if (q.length < 2) return [];
+    const out: { label: string; section: Section }[] = [];
+    for (const row of data.properties) {
+      if (
+        `${row.code} ${row.title} ${row.neighborhood} ${row.city}`
+          .toLowerCase()
+          .includes(q)
+      )
+        out.push({
+          label: `${row.code} · ${row.title}`,
+          section: "properties",
+        });
+    }
+    for (const row of data.people) {
+      if (`${row.name} ${row.email} ${row.phone}`.toLowerCase().includes(q))
+        out.push({ label: String(row.name), section: "people" });
+    }
+    for (const row of data.contracts) {
+      if (
+        `${row.propertyCode ?? ""} ${row.propertyTitle ?? ""} ${row.tenantName ?? ""}`
+          .toLowerCase()
+          .includes(q)
+      )
+        out.push({
+          label: `${row.propertyCode ?? ""} · ${row.tenantName ?? ""}`,
+          section: "contracts",
+        });
+    }
+    return out.slice(0, 8);
+  });
   function setLocale(value: string) {
     locale = value as Locale;
     localStorage.setItem("alvra-locale", value);
@@ -215,6 +258,29 @@
           >
         </div>
         <div class="head-actions">
+          <span class="global-search">
+            <input
+              class="input"
+              type="search"
+              placeholder={t("Buscar imóvel, pessoa ou contrato")}
+              aria-label={t("Buscar imóvel, pessoa ou contrato")}
+              bind:value={globalQuery}
+            />
+            {#if globalResults.length}
+              <span class="search-pop" role="listbox">
+                {#each globalResults as result (result.label + result.section)}
+                  <button
+                    role="option"
+                    aria-selected="false"
+                    onclick={() => {
+                      section = result.section;
+                      globalQuery = "";
+                    }}>{result.label}</button
+                  >
+                {/each}
+              </span>
+            {/if}
+          </span>
           <div class="locale">
             <LanguagePicker
               value={locale}
@@ -222,16 +288,48 @@
               onchange={setLocale}
             />
           </div>
-          <button class="btn btn-ghost" onclick={() => (companyForm = true)}
-            >{t("Minha imobiliária")}</button
-          >
-          <span class="muted user">{me.user.name}</span>
-          <button class="btn btn-ghost" onclick={logout}>{t("Eu saio")}</button>
+          <span class="menu-wrap">
+            <button
+              class="btn btn-ghost"
+              aria-haspopup="menu"
+              aria-expanded={accountOpen}
+              aria-label={t("Minha conta")}
+              onclick={() => (accountOpen = !accountOpen)}
+              ><span class="user">{me.user.name}</span> …</button
+            >
+            {#if accountOpen}
+              <span class="menu-pop" role="menu">
+                <button
+                  role="menuitem"
+                  onclick={() => {
+                    accountOpen = false;
+                    companyForm = true;
+                  }}>{t("Minha imobiliária")}</button
+                >
+                <button
+                  role="menuitem"
+                  onclick={() => {
+                    accountOpen = false;
+                    section = "plan";
+                  }}>{t("Plano")}</button
+                >
+                <button role="menuitem" onclick={logout}>{t("Eu saio")}</button>
+              </span>
+            {/if}
+          </span>
         </div>
       </header>
       <div class="content">
         {#if section === "home" || section === "report" || section === "plan"}
-          <Home {section} {data} {me} {t} {competence} {openCheckout} />
+          <Home
+            {section}
+            {data}
+            {me}
+            {t}
+            {competence}
+            {openCheckout}
+            go={(next) => (section = next as Section)}
+          />
         {:else if section === "properties" || section === "people"}
           <Catalog
             {section}
@@ -239,6 +337,7 @@
             {t}
             {reload}
             {notify}
+            go={(next) => (section = next as Section)}
             confirmAction={(msg, action) => (confirmState = { msg, action })}
           />
         {:else if section === "contracts" || section === "rent"}
@@ -335,7 +434,18 @@
   />
 {/if}
 {#if toast}
-  <div class="toast" class:error={toast.error} role="status">{toast.msg}</div>
+  <div class="toast" class:error={toast.error} role="status">
+    <span>{toast.msg}</span>
+    {#if toast.action}
+      <button
+        class="toast-action"
+        onclick={() => {
+          toast?.action?.();
+          toast = null;
+        }}>{toast.actionLabel}</button
+      >
+    {/if}
+  </div>
 {/if}
 
 <style>
@@ -369,6 +479,59 @@
   }
   .locale {
     width: 128px;
+  }
+  .global-search {
+    position: relative;
+    width: min(300px, 42vw);
+  }
+  .search-pop,
+  .menu-pop {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    z-index: 60;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: 0 8px 24px rgba(26, 29, 33, 0.1);
+    padding: 4px;
+    min-width: 220px;
+    display: grid;
+  }
+  .search-pop button,
+  .menu-pop button {
+    background: none;
+    border: 0;
+    text-align: left;
+    padding: 8px 10px;
+    border-radius: 4px;
+    font: inherit;
+    min-height: 36px;
+    color: var(--text);
+  }
+  .menu-wrap {
+    position: relative;
+    display: inline-block;
+  }
+  .toast {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .toast-action {
+    background: none;
+    border: 0;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    color: inherit;
+    white-space: nowrap;
+  }
+  @media (max-width: 720px) {
+    .global-search {
+      display: none;
+    }
   }
   .content {
     padding: 16px 20px 28px;

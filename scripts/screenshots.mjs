@@ -387,7 +387,15 @@ try {
     await page.goto(BASE);
     await page.waitForTimeout(700);
     if (nav && width > 720) {
-      await page.getByRole("button", { name: nav }).first().click();
+      if (
+        ["Vistorias", "Manutenção", "Funil", "Relatório", "Plano"].includes(nav)
+      ) {
+        await page.getByRole("button", { name: "Mais" }).first().click();
+        await page.waitForTimeout(300);
+        await page.getByRole("menuitem", { name: nav }).click();
+      } else {
+        await page.getByRole("button", { name: nav }).first().click();
+      }
       await page.waitForTimeout(500);
     } else if (nav && ["Início", "Imóveis", "Aluguéis"].includes(nav)) {
       const label = nav === "Aluguéis" ? "Contratos" : nav;
