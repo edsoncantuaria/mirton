@@ -52,7 +52,7 @@ La configuración es solo por variables de entorno (ver `.env.example`):
 devuelve un error claro — no existe modo demostración. La recuperación de
 contraseña envía correo real por SMTP.
 
-## Lo verifico
+## Verificación
 
 ```bash
 npm run check     # tipos (servidor + Svelte), lint, formato
@@ -63,7 +63,7 @@ npm run screenshots
 
 ## Deploy
 
-Compilo, defino las variables anteriores y ejecuto `node dist/main.js` detrás
+Compilar, definir las variables anteriores y ejecutar `node dist/main.js` detrás
 del proxy inverso, con volumen persistente para `ALVRA_DB`. Apuntar los
 webhooks de Stripe y Mercado Pago a `/api/webhooks/stripe` y
 `/api/webhooks/mercadopago`; las firmas se verifican.

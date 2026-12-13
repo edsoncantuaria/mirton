@@ -138,7 +138,7 @@ export const ES: Record<string, string> = {
   "Algo falhou aqui dentro.": "Algo salió mal.",
   Uso: "Uso",
   "Virar contrato": "Lo convierto en contrato",
-  Voltar: "Vuelvo",
+  Voltar: "Volver",
   Fim: "Fin",
   Finalidade: "Finalidad",
   Garantia: "Garantía",
@@ -392,7 +392,7 @@ export const ES: Record<string, string> = {
   "Informar o IGP-M/IPCA acumulado do período.":
     "Informo el IGP-M/IPCA acumulado del período.",
   "Pagamento parcial: uma parte agora e o resto depois.":
-    "Puedo recibir una parte ahora y el resto después.",
+    "Pago parcial: una parte ahora y el resto después.",
   "Manutenção, IPTU ou outro desconto do proprietário.":
     "Mantenimiento, impuesto u otro descuento del propietario.",
   "Hidráulica, elétrica, pintura…": "Plomería, electricidad, pintura…",
