@@ -1,0 +1,10 @@
+# Decisions
+
+- **Stack:** Svelte 5 + Vite + TypeScript front, Hono + `node:sqlite` back, one Node process. The previous portfolio systems used React (Krevta) and Vue (Mevra); this one deliberately uses Svelte.
+- **Identity:** neutral enterprise surface (`#F7F8FA`/white, thin borders, Inter 13px, radius 6) with a thin teal accent (`#0F766E`, hue 175) only on the active rail filet, focus, links and status dots. Structure is a narrow 76px icon rail with full-width tables and an embedded bottom detail panel — different from Krevta's wide grouped sidebar with inspector and Mevra's topbar tabs with list-plus-detail — and a bottom bar with "More" on mobile. The logo is a floor plan in thin lines.
+- **Adjustment:** the operator informs the accumulated IGP-M/IPCA percentage in basis points; the new rent is integer-exact (`round(rent * (10000 + bp) / 10000)`) and every adjustment is recorded with index, percentage and date.
+- **Late rent:** a single fine plus pro-rata monthly interest (monthly rate / 30 per day), configurable per agency in basis points. The amount due is computed at read/charge time from the due date; partial receipts accumulate until the computed total is covered.
+- **Payout:** generated per lease and competence from received rent (capped at the rent portion), minus the lease management fee and operator deductions; the owner Pix key travels with the payout row.
+- **Payments:** Pix copy-and-paste is generated locally (EMV + CRC16); Stripe and Mercado Pago checkouts are created through their APIs with credentials from environment variables, 1–12 installments and partial amounts. Missing configuration fails with a clear error naming the variable. Webhooks verify signatures and are idempotent by event id.
+- **Photos** are stored as data URLs (PNG/JPEG/WebP, capped) after client-side downscaling, matching the portfolio pattern for visual entities.
+- **Dates** in the domain use America/Sao_Paulo for "today"; tests inject explicit dates into the pure domain functions.

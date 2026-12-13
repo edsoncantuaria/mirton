@@ -1,0 +1,12 @@
+# Changelog
+
+## 1.0.0 — 2026-12-13
+
+- Real estate portfolio: properties, owners and tenants with photos, features and vacancy tracking.
+- Leases with guarantee, deposit and adjustment by informed IGP-M/IPCA percentage with history.
+- Rent generation from active leases, late fee plus pro-rata interest, partial receipts and charging by Pix copy-and-paste, Stripe and Mercado Pago in 1–12 installments with signed webhooks.
+- Owner payout with management fee and deductions.
+- Move-in/move-out/periodic inspections with items and photos; maintenance tickets with photo and cost.
+- Leasing funnel with prospects, scheduled visits and proposals that convert into leases.
+- Portfolio report with occupancy, vacancy, revenue, overdue rent and payouts.
+- Plans with enforced property/lease limits; interface in pt-BR, English and Spanish.

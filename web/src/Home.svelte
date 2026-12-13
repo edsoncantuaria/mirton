@@ -1,0 +1,298 @@
+<script lang="ts">
+  import { post } from "./api";
+  import type { Data, Me, Row } from "./types";
+  import { competenceLabel, dateBR, money } from "./ui";
+
+  let {
+    section,
+    data,
+    me,
+    t,
+    competence,
+    openCheckout,
+  }: {
+    section: "home" | "report" | "plan";
+    data: Data;
+    me: Me;
+    t: (s: string) => string;
+    competence: string;
+    openCheckout: (cfg: {
+      title: string;
+      maxCents: number;
+      submit: (
+        provider: string,
+        amountCents: number,
+        installments: number,
+      ) => Promise<Row>;
+    }) => void;
+  } = $props();
+  const report = $derived(data.report);
+</script>
+
+{#if section === "home" || section === "report"}
+  {#if report}
+    <div class="kpi-row">
+      <div class="kpi">
+        <span>{t("Ocupação da carteira")}</span><strong
+          >{report.properties.occupancyPct.toLocaleString("pt-BR")}%</strong
+        ><small
+          >{report.properties.rented}
+          {t("de")}
+          {report.properties.total}
+          {t("imóveis alugados")}</small
+        >
+      </div>
+      <div class="kpi">
+        <span>{t("Recebido no mês")}</span><strong
+          >{money(report.rent.receivedCents)}</strong
+        ><small
+          >{t("de")}
+          {money(report.rent.expectedCents)}
+          {t("esperados")}</small
+        >
+      </div>
+      <div class="kpi">
+        <span>{t("Inadimplência")}</span><strong
+          >{money(report.rent.overdueCents)}</strong
+        ><small>{report.rent.overdueCount} {t("aluguéis vencidos")}</small>
+      </div>
+      <div class="kpi">
+        <span>{t("Repasses pendentes")}</span><strong
+          >{money(report.payouts.pendingCents)}</strong
+        ><small>{t("taxa do mês")}: {money(report.payouts.adminFeeCents)}</small
+        >
+      </div>
+      <div class="kpi">
+        <span>{t("Vacância média")}</span><strong
+          >{report.properties.avgVacancyDays} {t("dias")}</strong
+        ><small
+          >{report.properties.available}
+          {t("imóveis disponíveis")}</small
+        >
+      </div>
+    </div>
+    <div class="grid-2">
+      <section class="panel">
+        <h3>{t("Contratos vencendo em 90 dias")}</h3>
+        {#if report.expiring.length === 0}<p class="muted">
+            {t("Nenhum contrato vencendo agora.")}
+          </p>
+        {:else}
+          <div class="table-wrap" style="border:0">
+            <table style="min-width:0">
+              <thead
+                ><tr
+                  ><th>{t("Imóvel")}</th><th>{t("Inquilino")}</th><th
+                    >{t("Fim")}</th
+                  ></tr
+                ></thead
+              >
+              <tbody
+                >{#each report.expiring as row (row.id)}
+                  <tr
+                    ><td>{row.propertyCode} · {row.propertyTitle}</td><td
+                      >{row.tenantName}</td
+                    ><td class="num">{dateBR(row.endDate)}</td></tr
+                  >
+                {/each}</tbody
+              >
+            </table>
+          </div>
+        {/if}
+      </section>
+      <section class="panel">
+        <h3>{t("Próximas visitas")}</h3>
+        {#if report.upcomingVisits.length === 0}<p class="muted">
+            {t("Nenhuma visita agendada.")}
+          </p>
+        {:else}
+          <div class="table-wrap" style="border:0">
+            <table style="min-width:0">
+              <thead
+                ><tr
+                  ><th>{t("Quando")}</th><th>{t("Interessado")}</th><th
+                    >{t("Imóvel")}</th
+                  ></tr
+                ></thead
+              >
+              <tbody
+                >{#each report.upcomingVisits as row (row.id)}
+                  <tr
+                    ><td class="num">{dateBR(row.visitOn)} {row.visitTime}</td
+                    ><td>{row.leadName}</td><td
+                      >{row.propertyCode} · {row.propertyTitle}</td
+                    ></tr
+                  >
+                {/each}</tbody
+              >
+            </table>
+          </div>
+        {/if}
+      </section>
+    </div>
+    {#if section === "report"}
+      <section class="panel">
+        <h3>
+          {t("Relatório da carteira")} · {competenceLabel(competence)}
+        </h3>
+        <dl class="detail-grid">
+          <div>
+            <dt>{t("Imóveis na carteira")}</dt>
+            <dd>{report.properties.total}</dd>
+          </div>
+          <div>
+            <dt>{t("Alugados")}</dt>
+            <dd>{report.properties.rented}</dd>
+          </div>
+          <div>
+            <dt>{t("Disponíveis")}</dt>
+            <dd>{report.properties.available}</dd>
+          </div>
+          <div>
+            <dt>{t("Ocupação")}</dt>
+            <dd>
+              {report.properties.occupancyPct.toLocaleString("pt-BR")}%
+            </dd>
+          </div>
+          <div>
+            <dt>{t("Receita esperada")}</dt>
+            <dd>{money(report.rent.expectedCents)}</dd>
+          </div>
+          <div>
+            <dt>{t("Receita recebida")}</dt>
+            <dd>{money(report.rent.receivedCents)}</dd>
+          </div>
+          <div>
+            <dt>{t("Inadimplência")}</dt>
+            <dd>
+              {money(report.rent.overdueCents)} ({report.rent.overdueCount})
+            </dd>
+          </div>
+          <div>
+            <dt>{t("Repasses pagos")}</dt>
+            <dd>{money(report.payouts.paidCents)}</dd>
+          </div>
+          <div>
+            <dt>{t("Repasses pendentes")}</dt>
+            <dd>{money(report.payouts.pendingCents)}</dd>
+          </div>
+          <div>
+            <dt>{t("Taxa de administração")}</dt>
+            <dd>{money(report.payouts.adminFeeCents)}</dd>
+          </div>
+          <div>
+            <dt>{t("Chamados abertos")}</dt>
+            <dd>{report.tickets.open}</dd>
+          </div>
+          <div>
+            <dt>{t("Custo de manutenção")}</dt>
+            <dd>{money(report.tickets.costCents)}</dd>
+          </div>
+        </dl>
+      </section>
+    {/if}
+  {/if}
+{:else}
+  <p class="muted" style="margin-top:0">
+    {t("Eu uso")}
+    {data.planUsage.properties}
+    {t("imóveis")} · {data.planUsage.contracts}
+    {t("contratos ativos")}.
+    {t(
+      "Eu pago por Pix, Stripe ou Mercado Pago, em 1 a 12 vezes e com pagamento parcial.",
+    )}
+  </p>
+  <div class="table-wrap">
+    <table style="min-width:0">
+      <thead
+        ><tr
+          ><th>{t("Plano")}</th><th class="num">{t("Imóveis")}</th><th
+            class="num">{t("Contratos")}</th
+          ><th class="num">{t("Por mês")}</th><th></th></tr
+        ></thead
+      >
+      <tbody>
+        {#each data.plans as plan (plan.id)}
+          <tr>
+            <td
+              ><strong>{t(plan.name)}</strong>{#if me.company.plan === plan.id}
+                <span class="chip"
+                  ><span class="dot accent"></span>{t("Meu plano")}</span
+                >{/if}</td
+            >
+            <td class="num">{t("até")} {plan.maxProperties}</td>
+            <td class="num">{t("até")} {plan.maxContracts}</td>
+            <td class="num">{money(plan.priceCents)}</td>
+            <td class="num">
+              {#if me.company.plan !== plan.id}
+                <button
+                  class="btn"
+                  onclick={() =>
+                    openCheckout({
+                      title: `Alvra ${plan.name}`,
+                      maxCents: plan.priceCents,
+                      submit: async (provider, amountCents, installments) =>
+                        (
+                          await post<{ charge: Row }>(
+                            `/api/plans/${plan.id}/checkout`,
+                            { provider, amountCents, installments },
+                          )
+                        ).charge,
+                    })}>{t("Eu assino")}</button
+                >
+              {/if}
+            </td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </div>
+  {#if data.charges.length}
+    <section class="panel" style="margin-top:12px">
+      <h3>{t("Minhas cobranças")}</h3>
+      <div class="table-wrap" style="border:0">
+        <table style="min-width:0">
+          <thead
+            ><tr
+              ><th>{t("Finalidade")}</th><th>{t("Provedor")}</th><th class="num"
+                >{t("Valor")}</th
+              ><th class="num">{t("Parcelas")}</th><th>{t("Estado")}</th></tr
+            ></thead
+          >
+          <tbody
+            >{#each data.charges as charge (charge.id)}
+              <tr>
+                <td>{charge.purpose === "plan" ? t("Plano") : t("Aluguel")}</td>
+                <td>{charge.provider}</td>
+                <td class="num">{money(charge.amountCents)}</td>
+                <td class="num">{charge.installments}x</td>
+                <td
+                  ><span class="chip"
+                    ><span
+                      class="dot {charge.status === 'paid' ? 'ok' : 'warn'}"
+                    ></span>{charge.status === "paid"
+                      ? t("Pago")
+                      : t("Pendente")}</span
+                  ></td
+                >
+              </tr>
+            {/each}</tbody
+          >
+        </table>
+      </div>
+    </section>
+  {/if}
+{/if}
+
+<style>
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 860px) {
+    .grid-2 {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
