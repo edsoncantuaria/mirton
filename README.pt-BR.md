@@ -6,9 +6,20 @@ Imobiliária sem planilha: imóveis e pessoas com foto,
 contratos com reajuste IGP-M/IPCA, cobrança de aluguel, repasse ao
 proprietário, vistoria, manutenção, funil de locação e relatório de carteira.
 
+![Landing planta da carteira da Alvra](capturas/landing-1440.png)
+![Landing da Alvra no celular](capturas/landing-390.png)
 ![Início da Alvra](capturas/inicio-1440.png)
 ![Imóveis da Alvra](capturas/imoveis-1440.png)
 ![Alvra no celular](capturas/inicio-390.png)
+
+## Identidade visual
+
+**Conceito — "A planta da carteira":** a Alvra declarava originalmente uma casca neutra enterprise (`#F7F8FA`, Inter, filete teal `#0F766E` fino e ícone de planta baixa), o que colidia visualmente com sistemas irmãos de locação. A divergência foi resolvida promovendo o petróleo e a planta baixa a identidade estrutural:
+
+- **Paleta:** azul-petróleo profundo `#083F3E` no campo da landing e na faixa de navegação, linhas/portas/cotas em marfim `#F2EBD9`, fundo marfim quente claro `#F4EFE4` com superfícies `#FBF8F1` no app logado e laranja queimado contido `#E86A33` (com texto `#051F1E` em contraste AA nos botões) para ação e estado ativo.
+- **Tipografia:** `Archivo Variable` para títulos técnicos, rótulos de cômodo e cabeçalhos em caixa alta espaçada, com números tabulares.
+- **Landing e animação-assinatura:** planta baixa com os 5 cômodos reais da locação (Captação/Visita, Contrato, Aluguel, Repasse, Vistoria/Manutenção), portas que abrem em arco de forma reversível por clique ou rolagem, prova viva com dados de demonstração rotulados e composição vertical dedicada em `390px`.
+- **App logado:** rail estreito petróleo de 76px (e barra inferior no celular) com ícones marfim e ativo laranja, selo planta no topo e tabelas com linhas de cota.
 
 ## Funcionalidades
 

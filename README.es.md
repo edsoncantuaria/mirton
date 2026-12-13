@@ -6,9 +6,20 @@ Inmobiliaria sin planillas: inmuebles y personas con foto,
 contratos con reajuste IGP-M/IPCA, cobro de alquiler, repasse al propietario,
 inspección, mantenimiento, embudo de alquiler e informe de cartera.
 
+![Landing plano de la cartera de Alvra](capturas/landing-1440.png)
+![Landing de Alvra en el celular](capturas/landing-390.png)
 ![Inicio de Alvra](capturas/inicio-1440.png)
 ![Inmuebles de Alvra](capturas/imoveis-1440.png)
 ![Alvra en el celular](capturas/inicio-390.png)
+
+## Identidad visual
+
+**Concepto — "El plano de la cartera":** Alvra declaraba originalmente una carcasa neutra enterprise (`#F7F8FA`, Inter, filete teal `#0F766E` fino e ícono de plano), en colisión visual con sistemas vecinos de alquiler. La divergencia se resolvió promoviendo el azul petróleo y el plano arquitectónico a identidad real:
+
+- **Paleta:** azul petróleo profundo `#083F3E` en la landing y el rail de navegación, líneas/puertas/cotas en marfil `#F2EBD9`, fondo marfil cálido claro `#F4EFE4` en la aplicación y naranja quemado contenido `#E86A33` (con texto `#051F1E` en contraste AA) para la acción y el estado activo.
+- **Tipografía:** `Archivo Variable` para títulos técnicos, etiquetas de ambiente en mayúsculas espaciadas y cifras tabulares.
+- **Landing y animación-firma:** plano de los 5 ambientes reales del alquiler (Captación/Visita, Contrato, Alquiler, Repasse, Inspección/Mantenimiento), puertas que giran en arco de forma reversible al hacer clic o desplazarse, prueba interactiva con datos de demostración rotulados y composición vertical propia en `390px`.
+- **Aplicación:** rail estrecho petróleo de 76px (y barra inferior móvil) con íconos marfil y activo naranja, sello de plano en la cabecera y tablas con líneas de cota.
 
 ## Funcionalidades
 

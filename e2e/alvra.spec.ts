@@ -8,7 +8,15 @@ test("fluxo completo da locação", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: /Imobiliária sem planilha/ }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Começar a carteira" }).click();
+  // Percorrer cômodos da planta e conferir prova demonstrativa rotulada
+  await expect(page.getByText("Dados de demonstração")).toBeVisible();
+  await page.getByRole("tab", { name: /04 · Repasse/ }).click();
+  await expect(page.getByText(/Helena Prado · AP-101/)).toBeVisible();
+  await expect(page.getByText(/2\.880,00/)).toBeVisible();
+  await page
+    .getByRole("button", { name: "Abrir carteira de imóveis" })
+    .first()
+    .click();
   await page.getByLabel("Nome", { exact: true }).fill("Edson");
   await page.getByLabel("Nome da imobiliária").fill("Imobiliária Horizonte");
   await page.getByLabel("E-mail").fill("e2e@imobiliaria.com");
@@ -180,4 +188,47 @@ test("fluxo completo da locação", async ({ page }) => {
   );
   expect(overflow).toBeLessThanOrEqual(0);
   await expect(page.getByRole("button", { name: "Mais" })).toBeVisible();
+});
+
+test("landing planta da carteira em 1440 e 390 sem erro ou overflow", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error" && !msg.text().includes("401 (Unauthorized)")) {
+      errors.push(msg.text());
+    }
+  });
+  page.on("pageerror", (err) => errors.push(err.message));
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "Abrir carteira de imóveis" }).first(),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Simular reajuste IGP-M +4,50%" })
+    .click();
+  await expect(page.getByText(/3\.344,00/)).toBeVisible();
+  await page
+    .getByRole("button", { name: "Sobre a planta da carteira" })
+    .click();
+  await expect(page.getByText("Como percorrer a planta")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  const overflow1440 = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow1440).toBeLessThanOrEqual(0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByRole("tab", { name: /03.*Aluguel/ })).toBeVisible();
+  await page.getByRole("tab", { name: /03.*Aluguel/ }).click();
+  await expect(page.getByText(/Cobrança do mês/)).toBeVisible();
+  const overflow390 = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow390).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
 });

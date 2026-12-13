@@ -23,7 +23,7 @@
         ><path
           d={item.icon}
           stroke="currentColor"
-          stroke-width="1.6"
+          stroke-width="1.65"
           stroke-linejoin="round"
           stroke-linecap="round"
         /></svg
@@ -95,7 +95,7 @@
   }
   .more-grid .btn {
     justify-content: center;
-    height: 40px;
+    min-height: 44px;
   }
   @media (max-width: 720px) {
     .bottom-bar {
@@ -105,8 +105,8 @@
       left: 0;
       right: 0;
       bottom: 0;
-      background: var(--surface);
-      border-top: 1px solid var(--border);
+      background: var(--petrol);
+      border-top: 1px solid var(--petrol-deep);
       z-index: 40;
       padding-bottom: env(safe-area-inset-bottom);
     }
@@ -114,21 +114,26 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
+      justify-content: center;
+      gap: 3px;
       padding: 8px 2px 7px;
       border: 0;
-      border-top: 2px solid transparent;
+      border-top: 3px solid transparent;
       background: none;
-      color: var(--muted);
+      color: var(--ivory);
       font-size: 10px;
       font-weight: 500;
       cursor: pointer;
-      min-height: 52px;
+      min-height: 54px;
     }
     .bottom-bar button.active {
-      color: var(--accent);
-      border-top-color: var(--accent);
-      font-weight: 600;
+      color: var(--orange-soft);
+      border-top-color: var(--orange);
+      background: rgba(232, 106, 51, 0.14);
+      font-weight: 700;
+    }
+    .bottom-bar button.active svg {
+      color: var(--orange);
     }
   }
 </style>

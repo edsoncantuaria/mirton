@@ -137,7 +137,7 @@ export const ES: Record<string, string> = {
   "Trocar a senha": "Cambiar la contraseña",
   "Algo falhou aqui dentro.": "Algo salió mal.",
   Uso: "Uso",
-  "Virar contrato": "Lo convierto en contrato",
+  "Virar contrato": "Convertir en contrato",
   Voltar: "Volver",
   Fim: "Fin",
   Finalidade: "Finalidad",
@@ -388,9 +388,9 @@ export const ES: Record<string, string> = {
   "Galpão 800 m² — Guarulhos": "Galpón 800 m² — Guarulhos",
   "Vencido há 4 dias": "Vencido hace 4 días",
   "Separar por vírgula: portaria, varanda, mobiliado":
-    "Separo con comas: portería, balcón, amueblado",
+    "Separar con comas: portería, balcón, amueblado",
   "Informar o IGP-M/IPCA acumulado do período.":
-    "Informo el IGP-M/IPCA acumulado del período.",
+    "Informar el IGP-M/IPCA acumulado del período.",
   "Pagamento parcial: uma parte agora e o resto depois.":
     "Pago parcial: una parte ahora y el resto después.",
   "Manutenção, IPTU ou outro desconto do proprietário.":
@@ -403,4 +403,74 @@ export const ES: Record<string, string> = {
   "Ver contratos": "Ver contratos",
   "Ver funil": "Ver embudo",
   "Nada pedindo atenção agora.": "Nada pide atención ahora.",
+  Planta: "Plano",
+  "Planta da carteira": "Plano de la cartera",
+  "Planta baixa da locação": "Plano técnico de alquiler",
+  "Da captação ao repasse, cada etapa da locação no seu cômodo.":
+    "De la captación al repasse, cada etapa del alquiler en su ambiente.",
+  "Abrir carteira de imóveis": "Abrir cartera de inmuebles",
+  "Sobre a planta da carteira": "Sobre el plano de la cartera",
+  "Como percorrer a planta": "Cómo recorrer el plano",
+  "Selecionar um cômodo na planta ou rolar a página abre a porta da etapa e exibe o fluxo em dados de demonstração rotulados: imóvel, contrato com reajuste, cobrança Pix ou parcial, repasse com taxa e vistoria.":
+    "Seleccionar un ambiente en el plano o desplazarse abre la puerta de la etapa y muestra el flujo con datos de demostración rotulados: inmueble, contrato con reajuste, cobro Pix o parcial, repasse con tasa e inspección.",
+  "Na conta ativa não existe modo demonstração: cobranças usam Pix, Stripe ou Mercado Pago configurados no ambiente.":
+    "En la cuenta activa no existe modo demostración: los cobros usan Pix, Stripe o Mercado Pago configurados en el entorno.",
+  cômodos: "ambientes",
+  "Cômodos da carteira": "Ambientes de la cartera",
+  "Captação / Visita": "Captación / Visita",
+  "Captação e visita": "Captación y visita",
+  "Funil e visita": "Embudo y visita",
+  "AP-101 · Proposta": "AP-101 · Propuesta",
+  "Abrir porta: Contrato": "Abrir puerta: Contrato",
+  "Interessados, visitas agendadas e propostas ligadas ao imóvel até a assinatura.":
+    "Interesados, visitas agendadas y propuestas vinculadas al inmueble hasta la firma.",
+  Contrato: "Contrato",
+  "Contrato e reajuste": "Contrato y reajuste",
+  "Vigência e reajuste": "Vigencia y reajuste",
+  "IGP-M · Dia 10": "IGP-M · Día 10",
+  "Abrir porta: Aluguel": "Abrir puerta: Alquiler",
+  "Vigência, garantia e reajuste IGP-M ou IPCA registrado com histórico exato.":
+    "Vigencia, garantía y reajuste IGP-M o IPCA registrado con historial exacto.",
+  "Cobrança de aluguel": "Cobro de alquiler",
+  "Cobrança mensal": "Cobro mensual",
+  "Pix · 1–12x": "Pix · 1–12x",
+  "Abrir porta: Repasse": "Abrir puerta: Repasse",
+  "Aluguel, condomínio e IPTU cobrados por Pix, Stripe ou Mercado Pago, inclusive parcial.":
+    "Alquiler, condominio e impuesto cobrados por Pix, Stripe o Mercado Pago, incluso parcial.",
+  Repasse: "Repasse",
+  "Taxa 10% · Pix": "Tasa 10% · Pix",
+  "Abrir porta: Vistoria": "Abrir puerta: Inspección",
+  "Recebido menos taxa de administração e descontos, quitado na chave Pix do dono.":
+    "Recibido menos tasa de administración y descuentos, liquidado en la clave Pix del dueño.",
+  "Vistoria / Manutenção": "Inspección / Mantenimiento",
+  "Vistoria e chamados": "Inspecciones y solicitudes",
+  "4 itens · 1 chamado": "4 ítems · 1 solicitud",
+  "Voltar à Captação": "Volver a Captación",
+  "Vistoria por cômodo com estado e fotos, e chamados com prioridade e custo.":
+    "Inspección por ambiente con estado y fotos, y solicitudes con prioridad y costo.",
+  "Dados de demonstração": "Datos de demostración",
+  Base: "Base",
+  "Reajuste aplicado (+4,50%)": "Reajuste aplicado (+4,50%)",
+  "Simular reajuste IGP-M +4,50%": "Simular reajuste IGP-M +4,50%",
+  "Cobrança do mês": "Cobro del mes",
+  "Parcial (50%) via Pix": "Parcial (50%) vía Pix",
+  "Pix copia-e-cola · 1–12x": "Pix copia y pega · 1–12x",
+  "Ver quitação integral": "Ver pago completo",
+  "Simular pagamento parcial": "Simular pago parcial",
+  "Pronto para quitação na chave Pix do dono":
+    "Listo para liquidación en la clave Pix del dueño",
+  "Sala de estar": "Sala de estar",
+  Cozinha: "Cocina",
+  Quarto: "Dormitorio",
+  "Vazamento no banheiro": "Fuga en el baño",
+  "Dedutível no próximo repasse do imóvel":
+    "Deducible en el próximo repasse del inmueble",
+  "Percurso da carteira": "Recorrido de la cartera",
+  "Percurso da planta": "Recorrido del plano",
+  "Um único fluxo, sem planilhas paralelas.":
+    "Un único flujo, sin planillas paralelas.",
+  "Cada cômodo entrega o dado pronto para o seguinte na mesma carteira.":
+    "Cada ambiente entrega el dato listo al siguiente en la misma cartera.",
+  "Quadro de capacidade": "Cuadro de capacidad",
+  Projeto: "Proyecto",
 };

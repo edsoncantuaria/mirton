@@ -1,1 +1,27 @@
-{"nome":"Alvra","slug":"alvra","descricao":"Administração da imobiliária: imóveis e pessoas com foto, contratos com reajuste IGP-M/IPCA, cobrança de aluguel Pix/Stripe/Mercado Pago 1-12x parcial, repasse ao proprietário com taxa de administração, vistoria com itens e fotos, manutenção, funil de locação e relatório de carteira.","paleta":["#F7F8FA fundo","#FFFFFF superficie","#E3E6EA borda","#1A1D21 texto e botao primario","#5F6B7A texto secundario","#0F766E acento teal fino"],"fontes":["Inter"],"forma":"rail estreito branco de 76px com ícone e rótulo, tabela plena e painel de detalhe inferior embutido, raio 6, filete teal de 2px no ativo, logo de planta baixa em linha fina","navegacao":"rail estreito Início/Imóveis/Pessoas/Contratos/Aluguéis/Repasses/Vistorias/Manutenção/Funil/Relatório/Plano que vira barra inferior com Mais no celular","anti_padrao":["sidebar larga com grupos","topbar com abas horizontais","fundo tingido pastel","fonte display ou redonda","tile ou carimbo decorativo","hero em 2 colunas"],"campo":"neutro enterprise #F7F8FA/branco com acento teal matiz 175 só em filete, link, foco e ponto de status","layout":"Forma: rail estreito com tabela plena e detalhe inferior, raio 6, filete teal de 2px no ativo, logo de planta baixa; Navegação: rail de ícones que vira barra inferior com Mais no celular; Anti-padrão: sidebar larga, topbar de abas, fundo tingido, fonte display, tile/carimbo, hero em 2 colunas; Campo: neutro #F7F8FA com acento teal fino; imobiliária e locação em Svelte 5 + Hono + node:sqlite, foto de imóvel, pessoa, vistoria e chamado, reajuste IGP-M/IPCA, cobrança Pix/Stripe/Mercado Pago 1-12x parcial com webhook assinado, repasse com taxa de administração; animação-assinatura: filete teal assenta no item do rail e no topo do detalhe inferior ao abrir, reduced-motion troca direto"}
+{
+  "nome": "Alvra",
+  "slug": "alvra",
+  "descricao": "Administração da imobiliária em planta da carteira: imóveis e pessoas com foto, contratos com reajuste IGP-M/IPCA, cobrança de aluguel Pix/Stripe/Mercado Pago 1-12x parcial, repasse ao proprietário com taxa de administração, vistoria com itens e fotos, manutenção, funil de locação e relatório de carteira.",
+  "paleta": [
+    "#083F3E petróleo profundo (campo da landing, rail e barra inferior)",
+    "#F2EBD9 marfim de linha técnica (paredes, portas, cotas e ícones no petróleo)",
+    "#F4EFE4 marfim quente claro (fundo do app logado)",
+    "#FBF8F1 papel técnico claro (superfícies, tabelas com cota e painéis)",
+    "#E86A33 laranja queimado contido (CTA primário com texto #051F1E AA, porta ativa e indicador do rail)",
+    "#102423 tinta petróleo escura (texto principal no app)"
+  ],
+  "fontes": ["Archivo Variable"],
+  "forma": "planta baixa técnica em campo azul-petróleo #083F3E com paredes, cotas e portas giratórias marfim #F2EBD9 na landing; no app logado, rail petróleo de 76px com ícones marfim e ativo laranja #E86A33, fundo marfim quente #F4EFE4, tabelas com linhas de cota, selo planta no topo e painel de detalhe inferior embutido",
+  "navegacao": "na landing, percorrer os 5 cômodos da planta (Captação/Visita, Contrato, Aluguel, Repasse, Vistoria/Manutenção) por clique ou rolagem; no app logado, rail estreito petróleo que vira barra inferior petróleo com Mais no celular",
+  "anti_padrao": [
+    "fundo neutro enterprise #F7F8FA com filete fino",
+    "Inter como fonte principal",
+    "hero em 2 colunas com screenshot",
+    "grade de cards iguais",
+    "inbox 3 colunas",
+    "lista e detalhe permanente como landing",
+    "kanban genérico"
+  ],
+  "campo": "azul-petróleo profundo #083F3E na landing e na casca de navegação, marfim quente claro #F4EFE4 no app logado, linhas e cotas em marfim #F2EBD9 e ação contida em laranja queimado #E86A33",
+  "layout": "Forma: planta baixa técnica de 5 cômodos com paredes e cotas marfim na landing, e rail petróleo de 76px com tabela de linhas de cota, selo planta no topo e detalhe inferior no app; Navegação: percorrer cômodos por clique/rolagem na landing e rail petróleo que vira barra inferior com Mais no celular; Anti-padrão: fundo neutro enterprise #F7F8FA, Inter, hero 2 colunas+screenshot, grade de cards iguais, inbox 3 colunas, lista+detalhe como landing, kanban genérico; Campo: petróleo profundo #083F3E com linha marfim #F2EBD9, app em marfim quente #F4EFE4 e acento laranja queimado #E86A33; imobiliária e locação em Svelte 5 + Hono + node:sqlite; animação-assinatura: porta do cômodo ativo gira em arco laranja e a cota/chave assenta de forma reversível, respeitando prefers-reduced-motion"
+}

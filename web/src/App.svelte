@@ -18,6 +18,7 @@
   import { competenceLabel, currentCompetence, type Locale } from "./ui";
   import FormModal from "./ui/FormModal.svelte";
   import LanguagePicker from "./ui/LanguagePicker.svelte";
+  import Logo from "./ui/Logo.svelte";
 
   let locale = $state<Locale>(
     (localStorage.getItem("alvra-locale") as Locale) || "pt-BR",
@@ -251,11 +252,19 @@
     <Rail bind:section {t} />
     <div class="main">
       <header class="head">
-        <div>
-          <h1>{t(sectionLabel)}</h1>
-          <span class="muted"
-            >{me.company.name} · {competenceLabel(competence)}</span
-          >
+        <div class="head-title">
+          <span class="plan-seal" aria-hidden="true">
+            <Logo size={20} variant="dark" />
+          </span>
+          <div class="head-stack">
+            <div class="head-row">
+              <h1>{t(sectionLabel)}</h1>
+              <span class="seal-tag">{t("Planta")} · ALVRA</span>
+            </div>
+            <span class="muted head-meta"
+              >{me.company.name} · {competenceLabel(competence)}</span
+            >
+          </div>
         </div>
         <div class="head-actions">
           <span class="global-search">
@@ -452,6 +461,7 @@
   .shell {
     display: flex;
     min-height: 100vh;
+    background: var(--bg);
   }
   .main {
     flex: 1;
@@ -462,27 +472,79 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 14px 20px;
+    padding: 12px 20px;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
+    box-shadow: inset 0 -2px 0 rgba(8, 63, 62, 0.06);
     position: sticky;
     top: 0;
     z-index: 25;
   }
+  .head-title {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+  }
+  .plan-seal {
+    width: 34px;
+    height: 34px;
+    border-radius: 4px;
+    background: var(--petrol);
+    border: 1px solid var(--petrol-deep);
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .head-stack {
+    min-width: 0;
+  }
+  .head-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
   .head h1 {
-    font-size: 17px;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--petrol);
+    line-height: 1.15;
+  }
+  .seal-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 6px;
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--orange);
+    border-radius: 2px;
+    background: var(--surface-alt);
+    color: var(--petrol);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .head-meta {
+    display: block;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .head-actions {
     display: flex;
     align-items: center;
     gap: 8px;
+    flex: none;
   }
   .locale {
-    width: 128px;
+    width: auto;
   }
   .global-search {
     position: relative;
-    width: min(300px, 42vw);
+    width: min(290px, 38vw);
   }
   .search-pop,
   .menu-pop {
@@ -492,8 +554,9 @@
     z-index: 60;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 6px;
-    box-shadow: 0 8px 24px rgba(26, 29, 33, 0.1);
+    border-top: 2px solid var(--petrol);
+    border-radius: 4px;
+    box-shadow: 0 10px 26px rgba(5, 40, 39, 0.18);
     padding: 4px;
     min-width: 220px;
     display: grid;
@@ -504,10 +567,15 @@
     border: 0;
     text-align: left;
     padding: 8px 10px;
-    border-radius: 4px;
+    border-radius: 3px;
     font: inherit;
     min-height: 36px;
     color: var(--text);
+    cursor: pointer;
+  }
+  .search-pop button:hover,
+  .menu-pop button:hover {
+    background: var(--surface-alt);
   }
   .menu-wrap {
     position: relative;
@@ -522,14 +590,16 @@
     background: none;
     border: 0;
     font: inherit;
-    font-weight: 600;
+    font-weight: 700;
     text-decoration: underline;
     text-underline-offset: 3px;
-    color: inherit;
+    color: var(--orange-soft);
     white-space: nowrap;
+    cursor: pointer;
   }
   @media (max-width: 720px) {
-    .global-search {
+    .global-search,
+    .seal-tag {
       display: none;
     }
   }
@@ -553,7 +623,11 @@
       padding: 14px 14px 92px;
     }
     .head {
-      padding: 12px 14px;
+      padding: 10px 14px;
+    }
+    .head-actions .btn {
+      min-height: 44px;
+      min-width: 44px;
     }
   }
 </style>
