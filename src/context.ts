@@ -37,12 +37,12 @@ export async function body<T>(c: Ctx): Promise<T> {
   try {
     return (await c.req.json()) as T;
   } catch {
-    throw new HttpError(400, "Eu não entendi os dados enviados.");
+    throw new HttpError(400, "Dados enviados não entendidos.");
   }
 }
 export function requireText(value: unknown, label: string, max = 200): string {
   if (typeof value !== "string" || value.trim().length === 0)
-    throw new HttpError(400, `Eu preciso de ${label}.`);
+    throw new HttpError(400, `Informe ${label}.`);
   return value.trim().slice(0, max);
 }
 export function optionalText(value: unknown, max = 500): string {
@@ -60,7 +60,7 @@ export function requireInt(
     value < min ||
     value > max
   )
-    throw new HttpError(400, `Eu preciso de ${label} entre ${min} e ${max}.`);
+    throw new HttpError(400, `Informe ${label} entre ${min} e ${max}.`);
   return value;
 }
 export function optionalInt(
@@ -78,7 +78,7 @@ export function requireChoice(
   choices: string[],
 ): string {
   if (typeof value !== "string" || !choices.includes(value))
-    throw new HttpError(400, `Eu preciso de ${label} válido.`);
+    throw new HttpError(400, `Informe ${label} válido.`);
   return value;
 }
 export function companyRules(c: Ctx): {
@@ -109,6 +109,6 @@ export function ownRow<T>(
     rowId,
     session(c).companyId,
   );
-  if (!row) throw new HttpError(404, `Eu não encontrei ${label}.`);
+  if (!row) throw new HttpError(404, `Registro não encontrado: ${label}.`);
   return row;
 }

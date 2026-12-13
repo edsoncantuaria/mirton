@@ -32,14 +32,14 @@ export const PLANS: Plan[] = [
 ];
 export function planById(id: string): Plan {
   const plan = PLANS.find((p) => p.id === id);
-  if (!plan) throw new HttpError(400, "Eu não conheço esse plano.");
+  if (!plan) throw new HttpError(400, "Plano não reconhecido.");
   return plan;
 }
 
 /** Reajuste determinístico: percentual informado em pontos-base (450 = 4,50%). */
 export function readjustedRent(rentCents: number, percentBp: number): number {
   if (!Number.isInteger(percentBp) || percentBp < -5000 || percentBp > 10000)
-    throw new HttpError(400, "Meu percentual de reajuste vai de -50% a 100%.");
+    throw new HttpError(400, "O percentual de reajuste vai de -50% a 100%.");
   return Math.round((rentCents * (10000 + percentBp)) / 10000);
 }
 
@@ -98,7 +98,7 @@ export function splitInstallments(
   installments: number,
 ): number[] {
   if (!Number.isInteger(installments) || installments < 1 || installments > 12)
-    throw new HttpError(400, "Eu parcelo de 1 a 12 vezes.");
+    throw new HttpError(400, "Parcelamento de 1 a 12 vezes.");
   const base = Math.floor(totalCents / installments);
   const rest = totalCents - base * installments;
   return Array.from({ length: installments }, (_, i) =>

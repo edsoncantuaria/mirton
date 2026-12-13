@@ -53,7 +53,7 @@
 
   function contractForm(row?: Row) {
     form = {
-      title: row ? t("Eu edito o contrato") : t("Eu assino um contrato"),
+      title: row ? t("Editar o contrato") : t("Assinar um contrato"),
       fields: [
         {
           key: "propertyId",
@@ -142,7 +142,7 @@
   }
   function readjustForm(row: Row) {
     form = {
-      title: t("Eu reajusto o aluguel"),
+      title: t("Reajustar o aluguel"),
       fields: [
         {
           key: "indexKind",
@@ -155,7 +155,7 @@
           label: "Percentual do índice (%)",
           type: "percent",
           required: true,
-          hint: "Eu informo o IGP-M/IPCA acumulado do período.",
+          hint: "Informar o IGP-M/IPCA acumulado do período.",
         },
         { key: "appliedOn", label: "Vale a partir de", type: "date" },
       ],
@@ -178,14 +178,14 @@
   }
   function payForm(row: Row) {
     form = {
-      title: t("Eu registro o recebimento"),
+      title: t("Registrar o recebimento"),
       fields: [
         {
           key: "amountCents",
           label: "Valor recebido (R$)",
           type: "money",
           required: true,
-          hint: "Eu posso receber uma parte agora e o resto depois.",
+          hint: "Pagamento parcial: uma parte agora e o resto depois.",
         },
         { key: "paidAt", label: "Data do recebimento", type: "date" },
       ],
@@ -210,7 +210,7 @@
       await reload();
     } catch (err) {
       notify(
-        err instanceof Error ? err.message : t("Eu tropecei aqui dentro."),
+        err instanceof Error ? err.message : t("Algo falhou aqui dentro."),
         true,
       );
     }
@@ -225,13 +225,13 @@
     >
     <span class="spacer"></span>
     <button class="btn btn-primary" onclick={() => contractForm()}
-      >{t("Eu assino um contrato")}</button
+      >{t("Assinar um contrato")}</button
     >
   </div>
   {#if data.contracts.length === 0}
     <div class="empty">
       <strong>{t("Nenhum contrato aqui ainda.")}</strong>{t(
-        "Eu assino o primeiro contrato de locação.",
+        "Assinar o primeiro contrato de locação.",
       )}
     </div>
   {:else}
@@ -333,10 +333,10 @@
       </dl>
       <div class="detail-actions">
         <button class="btn" onclick={() => contractForm(selected ?? undefined)}
-          >{t("Eu edito")}</button
+          >{t("Editar")}</button
         >
         <button class="btn" onclick={() => selected && readjustForm(selected)}
-          >{t("Eu reajusto pelo índice")}</button
+          >{t("Reajustar pelo índice")}</button
         >
       </div>
     </section>
@@ -345,17 +345,17 @@
   <CompetenceBar {competence} {setCompetence} />
   <div class="toolbar">
     <span class="muted"
-      >{t("Eu gero os aluguéis do mês a partir dos contratos vigentes.")}</span
+      >{t("Gerar os aluguéis do mês a partir dos contratos vigentes.")}</span
     >
     <span class="spacer"></span>
     <button class="btn btn-primary" onclick={generateRent}
-      >{t("Eu gero os aluguéis do mês")}</button
+      >{t("Gerar os aluguéis do mês")}</button
     >
   </div>
   {#if data.rentCharges.length === 0}
     <div class="empty">
       <strong>{t("Nenhum aluguel neste mês.")}</strong>{t(
-        "Eu gero a cobrança a partir dos contratos vigentes.",
+        "Gerar cobrança a partir dos contratos vigentes.",
       )}
     </div>
   {:else}
@@ -466,10 +466,10 @@
                       { provider, amountCents, installments },
                     )
                   ).charge,
-              })}>{t("Eu cobro por Pix ou cartão")}</button
+              })}>{t("Cobrar por Pix ou cartão")}</button
           >
           <button class="btn" onclick={() => selected && payForm(selected)}
-            >{t("Eu registro o recebimento")}</button
+            >{t("Registrar o recebimento")}</button
           >
           <button
             class="btn"
@@ -477,7 +477,7 @@
               await post(`/api/rent-charges/${selected?.id}/cancel`, {});
               selected = null;
               await reload();
-            }}>{t("Eu cancelo a cobrança")}</button
+            }}>{t("Cancelar a cobrança")}</button
           >
         </div>
       {/if}
@@ -490,7 +490,7 @@
     title={form.title}
     fields={form.fields}
     initial={form.initial}
-    submitLabel={t("Eu salvo")}
+    submitLabel={t("Salvar")}
     {t}
     onclose={() => (form = null)}
     onsubmit={form.submit}

@@ -109,7 +109,7 @@ export function funnelRoutes(app: App): void {
     ownRow(c, "leads", "id", leadId, "esse interessado");
     ownRow(c, "properties", "id", propertyId, "esse imóvel");
     const visitOn = optionalText(input.visitOn, 10);
-    if (!isDate(visitOn)) throw new HttpError(400, "Minha data não fecha.");
+    if (!isDate(visitOn)) throw new HttpError(400, "A data não fecha.");
     const visitId = id("vst");
     deps(c).db.tx(() => {
       deps(c).db.run(
@@ -245,7 +245,7 @@ export function funnelRoutes(app: App): void {
       "essa proposta",
     );
     if (proposal.status !== "accepted")
-      throw new HttpError(409, "Eu só viro contrato de proposta aceita.");
+      throw new HttpError(409, "Só proposta aceita vira contrato.");
     const property = ownRow<{ ownerId: string | null }>(
       c,
       "properties",
@@ -256,7 +256,7 @@ export function funnelRoutes(app: App): void {
     if (!property.ownerId)
       throw new HttpError(
         409,
-        "Eu preciso do proprietário no imóvel antes do contrato.",
+        "Informe o proprietário no imóvel antes do contrato.",
       );
     const lead = ownRow<{
       name: string;
@@ -274,7 +274,7 @@ export function funnelRoutes(app: App): void {
     const startDate = optionalText(input.startDate, 10) || todaySP();
     const endDate = optionalText(input.endDate, 10) || addDays(startDate, 1095);
     if (!isDate(startDate) || !isDate(endDate) || endDate <= startDate)
-      throw new HttpError(400, "Minhas datas do contrato não fecham.");
+      throw new HttpError(400, "As datas do contrato não fecham.");
     const tenantId = id("per");
     const contractId = id("ctr");
     deps(c).db.tx(() => {
@@ -321,7 +321,7 @@ export function funnelRoutes(app: App): void {
     const competence = c.req.query("competence") ?? todaySP().slice(0, 7);
     const asOf = c.req.query("asOf") ?? todaySP();
     if (!isCompetence(competence) || !isDate(asOf))
-      throw new HttpError(400, "Minha competência ou data não fecha.");
+      throw new HttpError(400, "Competência ou data não fecha.");
     const companyId = session(c).companyId;
     const one = <T>(sql: string, ...p: (string | number)[]) =>
       deps(c).db.get<T>(sql, ...p) as T;

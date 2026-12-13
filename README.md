@@ -2,7 +2,7 @@
 
 [Português](README.pt-BR.md) · [Español](README.es.md)
 
-I run my real estate agency without spreadsheets: properties and people with
+Real estate agency without spreadsheets: properties and people with
 photos, leases with IGP-M/IPCA adjustment, rent collection, owner payout,
 inspections, maintenance, leasing funnel and portfolio report.
 
@@ -12,7 +12,7 @@ The home opens with exceptions only and one portfolio call to action; navigation
 ![Alvra properties](capturas/imoveis-1440.png)
 ![Alvra mobile](capturas/inicio-390.png)
 
-## What I do in Alvra
+## Features
 
 - **Properties** with photos, features, condo fee, property tax, owner and
   vacancy tracking.

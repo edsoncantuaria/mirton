@@ -61,7 +61,7 @@
   ]);
   function inspectionForm(row?: Row) {
     form = {
-      title: row ? t("Eu edito a vistoria") : t("Eu faço uma vistoria"),
+      title: row ? t("Editar a vistoria") : t("Fazer uma vistoria"),
       fields: [
         {
           key: "propertyId",
@@ -105,7 +105,7 @@
   }
   function itemForm(inspection: Row) {
     form = {
-      title: t("Eu adiciono um item da vistoria"),
+      title: t("Adicionar um item da vistoria"),
       fields: [
         { key: "room", label: "Cômodo", required: true },
         { key: "item", label: "Item", required: true },
@@ -129,7 +129,7 @@
   }
   function ticketForm(row?: Row) {
     form = {
-      title: row ? t("Eu edito o chamado") : t("Eu abro um chamado"),
+      title: row ? t("Editar o chamado") : t("Abrir um chamado"),
       fields: [
         {
           key: "propertyId",
@@ -187,13 +187,13 @@
   <div class="toolbar">
     <span class="spacer"></span>
     <button class="btn btn-primary" onclick={() => inspectionForm()}
-      >{t("Eu faço uma vistoria")}</button
+      >{t("Fazer uma vistoria")}</button
     >
   </div>
   {#if data.inspections.length === 0}
     <div class="empty">
       <strong>{t("Nenhuma vistoria aqui ainda.")}</strong>{t(
-        "Eu registro a vistoria de entrada com fotos e itens.",
+        "Registrar a vistoria de entrada com fotos e itens.",
       )}
     </div>
   {:else}
@@ -259,7 +259,7 @@
         >
       </div>
       {#if items.length === 0}
-        <p class="muted">{t("Eu ainda não registrei itens nesta vistoria.")}</p>
+        <p class="muted">{t("Nenhum item registrado nesta vistoria ainda.")}</p>
       {:else}
         <div class="table-wrap" style="margin-top:10px">
           <table style="min-width:0">
@@ -295,7 +295,7 @@
                       onclick={async () => {
                         await del(`/api/inspection-items/${item.id}`);
                         await reload();
-                      }}>{t("Eu removo")}</button
+                      }}>{t("Remover")}</button
                     ></td
                   >
                 </tr>
@@ -308,12 +308,12 @@
         <button
           class="btn"
           onclick={() => inspectionForm(selected ?? undefined)}
-          >{t("Eu edito")}</button
+          >{t("Editar")}</button
         >
         <button
           class="btn btn-primary"
           onclick={() => selected && itemForm(selected)}
-          >{t("Eu adiciono um item")}</button
+          >{t("Adicionar um item")}</button
         >
       </div>
     </section>
@@ -322,13 +322,13 @@
   <div class="toolbar">
     <span class="spacer"></span>
     <button class="btn btn-primary" onclick={() => ticketForm()}
-      >{t("Eu abro um chamado")}</button
+      >{t("Abrir um chamado")}</button
     >
   </div>
   {#if data.tickets.length === 0}
     <div class="empty">
       <strong>{t("Nenhum chamado aqui ainda.")}</strong>{t(
-        "Eu abro chamados de manutenção com foto e custo.",
+        "Abrir chamados de manutenção com foto e custo.",
       )}
     </div>
   {:else}
@@ -420,7 +420,7 @@
       </dl>
       <div class="detail-actions">
         <button class="btn" onclick={() => ticketForm(selected ?? undefined)}
-          >{t("Eu edito")}</button
+          >{t("Editar")}</button
         >
       </div>
     </section>
@@ -432,7 +432,7 @@
     title={form.title}
     fields={form.fields}
     initial={form.initial}
-    submitLabel={t("Eu salvo")}
+    submitLabel={t("Salvar")}
     {t}
     onclose={() => (form = null)}
     onsubmit={form.submit}

@@ -44,7 +44,7 @@ export function payoutRoutes(app: App): void {
     const input = await body<Record<string, unknown>>(c);
     const competence = optionalText(input.competence, 7);
     if (!isCompetence(competence))
-      throw new HttpError(400, "Minha competência é ano-mês, tipo 2026-12.");
+      throw new HttpError(400, "A competência é ano-mês, tipo 2026-12.");
     const rows = deps(c).db.all<{
       contractId: string;
       ownerId: string;
@@ -109,7 +109,7 @@ export function payoutRoutes(app: App): void {
       "esse repasse",
     );
     if (payout.status === "paid")
-      throw new HttpError(409, "Eu não mexo em repasse já pago.");
+      throw new HttpError(409, "Repasse já pago não pode ser alterado.");
     const input = await body<Record<string, unknown>>(c);
     const deductions = optionalInt(
       input.deductionsCents,
@@ -137,7 +137,7 @@ export function payoutRoutes(app: App): void {
       () => ({}) as Record<string, unknown>,
     );
     const paidAt = optionalText(input.paidAt, 10) || todaySP();
-    if (!isDate(paidAt)) throw new HttpError(400, "Minha data não fecha.");
+    if (!isDate(paidAt)) throw new HttpError(400, "A data não fecha.");
     deps(c).db.run(
       `UPDATE payouts SET status = 'paid', paid_at = ?
        WHERE id = ? AND company_id = ? AND status = 'pending'`,

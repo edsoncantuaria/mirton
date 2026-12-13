@@ -48,7 +48,7 @@
         </p>
         <span class="spacer"></span>
         <button class="btn btn-primary" onclick={() => go("properties")}
-          >{t("Ver minha carteira")}</button
+          >{t("Ver carteira")}</button
         >
       </div>
       {#if report.rent.overdueCount || report.payouts.pendingCents || report.properties.available || report.tickets.open}
@@ -250,12 +250,12 @@
   {/if}
 {:else}
   <p class="muted" style="margin-top:0">
-    {t("Eu uso")}
+    {t("Uso")}
     {data.planUsage.properties}
     {t("imóveis")} · {data.planUsage.contracts}
     {t("contratos ativos")}.
     {t(
-      "Eu pago por Pix, Stripe ou Mercado Pago, em 1 a 12 vezes e com pagamento parcial.",
+      "Pagar por Pix, Stripe ou Mercado Pago, em 1 a 12 vezes e com pagamento parcial.",
     )}
   </p>
   <div class="table-wrap">
@@ -273,7 +273,7 @@
             <td
               ><strong>{t(plan.name)}</strong>{#if me.company.plan === plan.id}
                 <span class="chip"
-                  ><span class="dot accent"></span>{t("Meu plano")}</span
+                  ><span class="dot accent"></span>{t("Plano")}</span
                 >{/if}</td
             >
             <td class="num">{t("até")} {plan.maxProperties}</td>
@@ -294,7 +294,7 @@
                             { provider, amountCents, installments },
                           )
                         ).charge,
-                    })}>{t("Eu assino")}</button
+                    })}>{t("Assinar")}</button
                 >
               {/if}
             </td>
@@ -305,7 +305,7 @@
   </div>
   {#if data.charges.length}
     <section class="panel" style="margin-top:12px">
-      <h3>{t("Minhas cobranças")}</h3>
+      <h3>{t("Cobranças")}</h3>
       <div class="table-wrap" style="border:0">
         <table style="min-width:0">
           <thead

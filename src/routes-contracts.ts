@@ -83,7 +83,7 @@ function contractInput(c: Ctx, input: Record<string, unknown>) {
   const startDate = optionalText(input.startDate, 10);
   const endDate = optionalText(input.endDate, 10);
   if (!isDate(startDate) || !isDate(endDate) || endDate <= startDate)
-    throw new HttpError(400, "Minhas datas do contrato não fecham.");
+    throw new HttpError(400, "As datas do contrato não fecham.");
   return {
     propertyId,
     ownerId,
@@ -161,7 +161,7 @@ export function contractRoutes(app: App): void {
     if (count && count.n >= plan.maxContracts)
       throw new HttpError(
         403,
-        `Meu plano ${plan.name} guarda até ${plan.maxContracts} contratos ativos. Eu subo de plano para assinar mais.`,
+        `O plano ${plan.name} guarda até ${plan.maxContracts} contratos ativos. Suba de plano para assinar mais.`,
       );
     const input = contractInput(c, await body(c));
     const contractId = id("ctr");
@@ -237,7 +237,7 @@ export function contractRoutes(app: App): void {
     );
     const appliedOn = optionalText(input.appliedOn, 10) || todaySP();
     if (!isDate(appliedOn))
-      throw new HttpError(400, "Minha data de reajuste não fecha.");
+      throw new HttpError(400, "A data de reajuste não fecha.");
     const newRent = readjustedRent(contract.rentCents, percentBp);
     deps(c).db.tx(() => {
       deps(c).db.run(
@@ -287,8 +287,8 @@ export function contractRoutes(app: App): void {
     const competence = c.req.query("competence") ?? "";
     const asOf = c.req.query("asOf") ?? todaySP();
     if (competence && !isCompetence(competence))
-      throw new HttpError(400, "Minha competência é ano-mês, tipo 2026-12.");
-    if (!isDate(asOf)) throw new HttpError(400, "Minha data não fecha.");
+      throw new HttpError(400, "A competência é ano-mês, tipo 2026-12.");
+    if (!isDate(asOf)) throw new HttpError(400, "A data não fecha.");
     const rules = companyRules(c);
     const rows = deps(c).db.all<Record<string, unknown>>(
       `SELECT ${RENT_COLS} ${RENT_FROM} WHERE r.company_id = ?
@@ -324,7 +324,7 @@ export function contractRoutes(app: App): void {
     const input = await body<Record<string, unknown>>(c);
     const competence = optionalText(input.competence, 7);
     if (!isCompetence(competence))
-      throw new HttpError(400, "Minha competência é ano-mês, tipo 2026-12.");
+      throw new HttpError(400, "A competência é ano-mês, tipo 2026-12.");
     const contracts = deps(c).db.all<{
       id: string;
       rentCents: number;
@@ -389,7 +389,7 @@ export function contractRoutes(app: App): void {
       throw new HttpError(409, "Esse aluguel não está aberto.");
     const input = await body<Record<string, unknown>>(c);
     const paidAt = optionalText(input.paidAt, 10) || todaySP();
-    if (!isDate(paidAt)) throw new HttpError(400, "Minha data não fecha.");
+    if (!isDate(paidAt)) throw new HttpError(400, "A data não fecha.");
     const due = dueBreakdown(
       rent.amountCents,
       rent.dueDate,

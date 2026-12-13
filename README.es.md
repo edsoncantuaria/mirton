@@ -2,7 +2,7 @@
 
 [English](README.md) · [Português](README.pt-BR.md)
 
-Administro mi inmobiliaria sin planillas: inmuebles y personas con foto,
+Inmobiliaria sin planillas: inmuebles y personas con foto,
 contratos con reajuste IGP-M/IPCA, cobro de alquiler, repasse al propietario,
 inspección, mantenimiento, embudo de alquiler e informe de cartera.
 
@@ -10,7 +10,7 @@ inspección, mantenimiento, embudo de alquiler e informe de cartera.
 ![Inmuebles de Alvra](capturas/imoveis-1440.png)
 ![Alvra en el celular](capturas/inicio-390.png)
 
-## Qué hago en Alvra
+## Funcionalidades
 
 - **Inmuebles** con fotos, características, condominio, impuesto,
   propietario y control de vacancia.
@@ -37,7 +37,7 @@ inspección, mantenimiento, embudo de alquiler e informe de cartera.
 Svelte 5 + Vite (web), Hono + TypeScript + `node:sqlite` (API), Vitest y
 Playwright. Node 24 fijado en CI.
 
-## Lo ejecuto
+## Cómo ejecutar
 
 ```bash
 npm ci
@@ -64,6 +64,6 @@ npm run screenshots
 ## Deploy
 
 Compilo, defino las variables anteriores y ejecuto `node dist/main.js` detrás
-de mi proxy inverso, con volumen persistente para `ALVRA_DB`. Apunto los
+del proxy inverso, con volumen persistente para `ALVRA_DB`. Apuntar los
 webhooks de Stripe y Mercado Pago a `/api/webhooks/stripe` y
 `/api/webhooks/mercadopago`; las firmas se verifican.

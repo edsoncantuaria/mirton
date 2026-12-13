@@ -2,7 +2,7 @@
 
 [English](README.md) · [Español](README.es.md)
 
-Eu administro a minha imobiliária sem planilha: imóveis e pessoas com foto,
+Imobiliária sem planilha: imóveis e pessoas com foto,
 contratos com reajuste IGP-M/IPCA, cobrança de aluguel, repasse ao
 proprietário, vistoria, manutenção, funil de locação e relatório de carteira.
 
@@ -10,7 +10,7 @@ proprietário, vistoria, manutenção, funil de locação e relatório de cartei
 ![Imóveis da Alvra](capturas/imoveis-1440.png)
 ![Alvra no celular](capturas/inicio-390.png)
 
-## O que eu faço na Alvra
+## Funcionalidades
 
 - **Imóveis** com fotos, características, condomínio, IPTU, proprietário e
   controle de vacância.
@@ -37,7 +37,7 @@ proprietário, vistoria, manutenção, funil de locação e relatório de cartei
 Svelte 5 + Vite (web), Hono + TypeScript + `node:sqlite` (API), Vitest e
 Playwright. Node 24 pinado na CI.
 
-## Eu rodo
+## Como rodar
 
 ```bash
 npm ci
@@ -52,7 +52,7 @@ A configuração é só por variáveis de ambiente (veja `.env.example`):
 retorna erro claro — não existe modo demonstração. A recuperação de senha
 envia e-mail real por SMTP.
 
-## Eu confiro
+## Como conferir
 
 ```bash
 npm run check     # tipos (servidor + Svelte), lint, formato
@@ -63,7 +63,7 @@ npm run screenshots
 
 ## Deploy
 
-Eu compilo, defino as variáveis acima e rodo `node dist/main.js` atrás do meu
-proxy reverso, com volume persistente para `ALVRA_DB`. Aponto os webhooks da
+Compilar, definir as variáveis acima e rodar `node dist/main.js` atrás do
+proxy reverso, com volume persistente para `ALVRA_DB`. Apontar os webhooks da
 Stripe e do Mercado Pago para `/api/webhooks/stripe` e
 `/api/webhooks/mercadopago`; as assinaturas são verificadas.

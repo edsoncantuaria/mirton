@@ -64,7 +64,7 @@
 
   function propertyForm(row?: Row) {
     form = {
-      title: row ? t("Eu edito o imóvel") : t("Eu cadastro um imóvel"),
+      title: row ? t("Editar o imóvel") : t("Cadastrar um imóvel"),
       fields: [
         { key: "code", label: "Código", required: true },
         { key: "title", label: "Título", required: true },
@@ -80,7 +80,7 @@
           label: "Proprietário",
           type: "select",
           options: [
-            { value: "", label: "Eu escolho depois" },
+            { value: "", label: "Escolher depois" },
             ...owners.map((o) => ({
               value: String(o.id),
               label: String(o.name),
@@ -102,7 +102,7 @@
         {
           key: "features",
           label: "Características",
-          hint: "Eu separo por vírgula: portaria, varanda, mobiliado",
+          hint: "Separar por vírgula: portaria, varanda, mobiliado",
         },
         { key: "photo", label: "Foto do imóvel", type: "photo" },
         { key: "description", label: "Descrição", type: "textarea" },
@@ -121,7 +121,7 @@
   }
   function personForm(row?: Row) {
     form = {
-      title: row ? t("Eu edito a pessoa") : t("Eu cadastro uma pessoa"),
+      title: row ? t("Editar a pessoa") : t("Cadastrar uma pessoa"),
       fields: [
         { key: "kind", label: "Papel", type: "select", options: PERSON_KINDS },
         { key: "name", label: "Nome", required: true },
@@ -150,7 +150,7 @@
   <div class="toolbar">
     <input
       class="input search"
-      placeholder={t("Eu busco por código, título, bairro…")}
+      placeholder={t("Buscar por código, título, bairro…")}
       bind:value={search}
     />
     <Select
@@ -163,13 +163,13 @@
     />
     <span class="spacer"></span>
     <button class="btn btn-primary" onclick={() => propertyForm()}
-      >{t("Eu cadastro um imóvel")}</button
+      >{t("Cadastrar um imóvel")}</button
     >
   </div>
   {#if properties.length === 0}
     <div class="empty">
       <strong>{t("Nenhum imóvel aqui ainda.")}</strong>{t(
-        "Eu cadastro o primeiro imóvel da minha carteira.",
+        "Cadastre o primeiro imóvel da carteira.",
       )}
     </div>
   {:else}
@@ -273,16 +273,16 @@
       </dl>
       <div class="detail-actions">
         <button class="btn" onclick={() => propertyForm(selected ?? undefined)}
-          >{t("Eu edito")}</button
+          >{t("Editar")}</button
         >
         <button
           class="btn"
           onclick={() =>
-            confirmAction(t("Eu apago esse imóvel?"), async () => {
+            confirmAction(t("Apagar esse imóvel?"), async () => {
               await del(`/api/properties/${selected?.id}`);
               selected = null;
               await reload();
-            })}>{t("Eu apago")}</button
+            })}>{t("Apagar")}</button
         >
       </div>
     </section>
@@ -291,18 +291,18 @@
   <div class="toolbar">
     <input
       class="input search"
-      placeholder={t("Eu busco por nome, documento, e-mail…")}
+      placeholder={t("Buscar por nome, documento, e-mail…")}
       bind:value={search}
     />
     <span class="spacer"></span>
     <button class="btn btn-primary" onclick={() => personForm()}
-      >{t("Eu cadastro uma pessoa")}</button
+      >{t("Cadastrar uma pessoa")}</button
     >
   </div>
   {#if people.length === 0}
     <div class="empty">
       <strong>{t("Nenhuma pessoa aqui ainda.")}</strong>{t(
-        "Eu cadastro proprietários e inquilinos com foto.",
+        "Cadastrar proprietários e inquilinos com foto.",
       )}
     </div>
   {:else}
@@ -389,16 +389,16 @@
       </dl>
       <div class="detail-actions">
         <button class="btn" onclick={() => personForm(selected ?? undefined)}
-          >{t("Eu edito")}</button
+          >{t("Editar")}</button
         >
         <button
           class="btn"
           onclick={() =>
-            confirmAction(t("Eu apago essa pessoa?"), async () => {
+            confirmAction(t("Apagar essa pessoa?"), async () => {
               await del(`/api/people/${selected?.id}`);
               selected = null;
               await reload();
-            })}>{t("Eu apago")}</button
+            })}>{t("Apagar")}</button
         >
       </div>
     </section>
@@ -410,7 +410,7 @@
     title={form.title}
     fields={form.fields}
     initial={form.initial}
-    submitLabel={t("Eu salvo")}
+    submitLabel={t("Salvar")}
     {t}
     onclose={() => (form = null)}
     onsubmit={form.submit}

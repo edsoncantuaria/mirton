@@ -6,20 +6,16 @@ const PHOTO =
 test("fluxo completo da locação", async ({ page }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: /administro a minha imobiliária/ }),
+    page.getByRole("heading", { name: /Imobiliária sem planilha/ }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Eu começo a minha carteira" })
-    .click();
-  await page.getByLabel("Meu nome").fill("Edson");
-  await page
-    .getByLabel("Nome da minha imobiliária")
-    .fill("Imobiliária Horizonte");
-  await page.getByLabel("Meu e-mail").fill("e2e@imobiliaria.com");
-  await page.getByLabel("Minha senha").fill("senha-forte-1");
+  await page.getByRole("button", { name: "Começar a carteira" }).click();
+  await page.getByLabel("Nome").fill("Edson");
+  await page.getByLabel("Nome da imobiliária").fill("Imobiliária Horizonte");
+  await page.getByLabel("E-mail").fill("e2e@imobiliaria.com");
+  await page.getByLabel("Senha").fill("senha-forte-1");
   await page
     .locator("form")
-    .getByRole("button", { name: "Eu crio a minha conta" })
+    .getByRole("button", { name: "Criar conta" })
     .click();
   await expect(page.getByRole("heading", { name: "Início" })).toBeVisible();
 
@@ -42,12 +38,12 @@ test("fluxo completo da locação", async ({ page }) => {
 
   // Imóvel pela interface
   await page.getByRole("button", { name: "Imóveis" }).first().click();
-  await page.getByRole("button", { name: "Eu cadastro um imóvel" }).click();
+  await page.getByRole("button", { name: "Cadastrar um imóvel" }).click();
   await page.getByLabel(/Código/).fill("AP-101");
   await page.getByLabel(/Título/).fill("Apartamento 2 quartos");
   await page.getByLabel(/Bairro/).fill("Vila Mariana");
   await page.getByLabel(/Aluguel anunciado/).fill("3.200,00");
-  await page.getByRole("button", { name: "Eu salvo" }).click();
+  await page.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("AP-101 · Apartamento 2 quartos")).toBeVisible();
 
   const properties = await (await api.get("/api/properties")).json();
@@ -97,12 +93,10 @@ test("fluxo completo da locação", async ({ page }) => {
   await page.getByRole("button", { name: "Aluguéis" }).first().click();
   await expect(page.getByText("Marina Costa")).toBeVisible();
   await page.getByText("AP-101 · Apartamento 2 quartos").click();
-  await page
-    .getByRole("button", { name: "Eu cobro por Pix ou cartão" })
-    .click();
-  await page.getByRole("button", { name: "Eu gero a cobrança" }).click();
+  await page.getByRole("button", { name: "Cobrar por Pix ou cartão" }).click();
+  await page.getByRole("button", { name: "Gerar cobrança" }).click();
   await expect(page.getByText(/copia-e-cola/)).toBeVisible();
-  await page.getByRole("button", { name: "Eu fecho" }).click();
+  await page.getByRole("button", { name: "Fechar" }).click();
 
   const rents = await (
     await api.get(`/api/rent-charges?competence=${competence}`)
@@ -165,7 +159,7 @@ test("fluxo completo da locação", async ({ page }) => {
 
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Ver minha carteira" }),
+    page.getByRole("button", { name: "Ver carteira" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Mais" }).first().click();
   await page.getByRole("menuitem", { name: "Vistorias" }).click();

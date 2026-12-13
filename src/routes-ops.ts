@@ -42,7 +42,7 @@ export function opsRoutes(app: App): void {
     const contractId = optionalText(input.contractId, 80);
     if (contractId) ownRow(c, "contracts", "id", contractId, "esse contrato");
     const heldOn = optionalText(input.heldOn, 10) || todaySP();
-    if (!isDate(heldOn)) throw new HttpError(400, "Minha data não fecha.");
+    if (!isDate(heldOn)) throw new HttpError(400, "A data não fecha.");
     const inspectionId = id("vis");
     deps(c).db.run(
       `INSERT INTO inspections (id, company_id, property_id, contract_id, kind,
@@ -73,7 +73,7 @@ export function opsRoutes(app: App): void {
     const propertyId = optionalText(input.propertyId, 80);
     ownRow(c, "properties", "id", propertyId, "esse imóvel");
     const heldOn = optionalText(input.heldOn, 10) || todaySP();
-    if (!isDate(heldOn)) throw new HttpError(400, "Minha data não fecha.");
+    if (!isDate(heldOn)) throw new HttpError(400, "A data não fecha.");
     deps(c).db.run(
       `UPDATE inspections SET property_id = ?, kind = ?, held_on = ?,
        inspector = ?, status = ?, photo = ?, notes = ?
@@ -145,7 +145,7 @@ export function opsRoutes(app: App): void {
     const propertyId = optionalText(input.propertyId, 80);
     ownRow(c, "properties", "id", propertyId, "esse imóvel");
     const openedOn = optionalText(input.openedOn, 10) || todaySP();
-    if (!isDate(openedOn)) throw new HttpError(400, "Minha data não fecha.");
+    if (!isDate(openedOn)) throw new HttpError(400, "A data não fecha.");
     const status = requireChoice(input.status ?? "open", "o estado", [
       "open",
       "in_progress",

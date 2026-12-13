@@ -51,7 +51,7 @@
 
   function leadForm() {
     form = {
-      title: t("Eu registro um interessado"),
+      title: t("Registrar um interessado"),
       fields: [
         { key: "name", label: "Nome", required: true },
         {
@@ -59,7 +59,7 @@
           label: "Imóvel de interesse",
           type: "select",
           options: [
-            { value: "", label: "Eu escolho depois" },
+            { value: "", label: "Escolher depois" },
             ...propertyOptions,
           ],
         },
@@ -80,7 +80,7 @@
   }
   function visitForm(lead?: Row) {
     form = {
-      title: t("Eu agendo uma visita"),
+      title: t("Agendar uma visita"),
       fields: [
         {
           key: "leadId",
@@ -116,7 +116,7 @@
   }
   function proposalForm(lead?: Row) {
     form = {
-      title: t("Eu registro uma proposta"),
+      title: t("Registrar uma proposta"),
       fields: [
         {
           key: "leadId",
@@ -181,7 +181,7 @@
       await reload();
     } catch (err) {
       notify(
-        err instanceof Error ? err.message : t("Eu tropecei aqui dentro."),
+        err instanceof Error ? err.message : t("Algo falhou aqui dentro."),
         true,
       );
     }
@@ -197,19 +197,19 @@
   >
   <span class="spacer"></span>
   <button class="btn" onclick={() => visitForm()}
-    >{t("Eu agendo uma visita")}</button
+    >{t("Agendar uma visita")}</button
   >
   <button class="btn" onclick={() => proposalForm()}
-    >{t("Eu registro uma proposta")}</button
+    >{t("Registrar uma proposta")}</button
   >
   <button class="btn btn-primary" onclick={leadForm}
-    >{t("Eu registro um interessado")}</button
+    >{t("Registrar um interessado")}</button
   >
 </div>
 {#if data.leads.length === 0}
   <div class="empty">
     <strong>{t("Nenhum interessado aqui ainda.")}</strong>{t(
-      "Eu registro interessados, visitas e propostas.",
+      "Registrar interessados, visitas e propostas.",
     )}
   </div>
 {:else}
@@ -280,7 +280,7 @@
   </div>
 {/if}
 <div class="panel" style="margin-top:12px">
-  <h3>{t("Minhas visitas")}</h3>
+  <h3>{t("Visitas")}</h3>
   {#if data.visits.length === 0}<p class="muted">
       {t("Nenhuma visita agendada.")}
     </p>
@@ -315,7 +315,7 @@
                         status: "done",
                       });
                       await reload();
-                    }}>{t("Eu realizei")}</button
+                    }}>{t("Realizada")}</button
                   >
                   <button
                     class="btn-link"
@@ -336,7 +336,7 @@
   {/if}
 </div>
 <div class="panel">
-  <h3>{t("Minhas propostas")}</h3>
+  <h3>{t("Propostas")}</h3>
   {#if data.proposals.length === 0}<p class="muted">
       {t("Nenhuma proposta registrada.")}
     </p>
@@ -372,7 +372,7 @@
                         status: "accepted",
                       });
                       await reload();
-                    }}>{t("Eu aceito")}</button
+                    }}>{t("Aceitar")}</button
                   >
                   <button
                     class="btn-link"
@@ -381,11 +381,11 @@
                         status: "refused",
                       });
                       await reload();
-                    }}>{t("Eu recuso")}</button
+                    }}>{t("Recusar")}</button
                   >
                 {:else if proposal.status === "accepted"}
                   <button class="btn-link" onclick={() => convert(proposal)}
-                    >{t("Eu viro contrato")}</button
+                    >{t("Virar contrato")}</button
                   >
                 {/if}
               </td>
@@ -437,7 +437,7 @@
     title={form.title}
     fields={form.fields}
     initial={form.initial}
-    submitLabel={t("Eu salvo")}
+    submitLabel={t("Salvar")}
     {t}
     onclose={() => (form = null)}
     onsubmit={form.submit}

@@ -10,7 +10,7 @@
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
     if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-      error = t("Eu aceito foto em PNG, JPEG ou WebP.");
+      error = t("Foto aceita em PNG, JPEG ou WebP.");
       return;
     }
     const reader = new FileReader();
@@ -65,11 +65,11 @@
   {/if}
   <div class="photo-actions">
     <button type="button" class="btn btn-ghost" onclick={() => input.click()}>
-      {value ? t("Eu troco a foto") : t("Eu escolho uma foto")}
+      {value ? t("Trocar a foto") : t("Escolher uma foto")}
     </button>
     {#if value}
       <button type="button" class="btn btn-ghost" onclick={() => (value = "")}>
-        {t("Eu removo")}
+        {t("Remover")}
       </button>
     {/if}
     {#if error}<span class="error">{error}</span>{/if}

@@ -51,32 +51,32 @@
         message = result.message;
       } else {
         await post("/api/auth/reset", { token: resetToken, password });
-        message = t("Senha trocada. Eu entro com a nova senha.");
+        message = t("Senha trocada. Entre com a nova senha.");
         current = "login";
       }
     } catch (err) {
       error =
-        err instanceof Error ? err.message : t("Eu tropecei aqui dentro.");
+        err instanceof Error ? err.message : t("Algo falhou aqui dentro.");
     } finally {
       busy = false;
     }
   }
   const titles: Record<string, string> = {
-    login: "Eu entro na minha imobiliária",
-    register: "Eu crio a minha conta",
-    forgot: "Eu recupero a minha senha",
-    reset: "Eu defino a minha nova senha",
+    login: "Entrar na imobiliária",
+    register: "Criar conta",
+    forgot: "Recuperar senha",
+    reset: "Definir nova senha",
   };
 </script>
 
 <div class="auth">
-  <button class="btn-link back" onclick={onBack}>← {t("Eu volto")}</button>
+  <button class="btn-link back" onclick={onBack}>← {t("Voltar")}</button>
   <form class="card" onsubmit={submit}>
     <div class="brand"><Logo size={26} /><strong>Alvra</strong></div>
     <h1>{t(titles[current])}</h1>
     {#if current === "register"}
       <label
-        ><span>{t("Meu nome")}</span><input
+        ><span>{t("Nome")}</span><input
           class="input"
           bind:value={name}
           autocomplete="name"
@@ -84,7 +84,7 @@
         /></label
       >
       <label
-        ><span>{t("Nome da minha imobiliária")}</span><input
+        ><span>{t("Nome da imobiliária")}</span><input
           class="input"
           bind:value={companyName}
           autocomplete="organization"
@@ -94,7 +94,7 @@
     {/if}
     {#if current !== "reset"}
       <label
-        ><span>{t("Meu e-mail")}</span><input
+        ><span>{t("E-mail")}</span><input
           class="input"
           type="email"
           bind:value={email}
@@ -105,11 +105,7 @@
     {/if}
     {#if current !== "forgot"}
       <label>
-        <span
-          >{current === "reset"
-            ? t("Minha nova senha")
-            : t("Minha senha")}</span
-        >
+        <span>{current === "reset" ? t("Nova senha") : t("Senha")}</span>
         <input
           class="input"
           type="password"
@@ -129,32 +125,30 @@
       {busy
         ? t("Um momento…")
         : current === "register"
-          ? t("Eu crio a minha conta")
+          ? t("Criar conta")
           : current === "forgot"
-            ? t("Eu recebo o link")
+            ? t("Receber o link")
             : current === "reset"
-              ? t("Eu troco a senha")
-              : t("Eu entro")}
+              ? t("Trocar a senha")
+              : t("Entrar")}
     </button>
     <div class="links">
       {#if current === "login"}
         <button
           type="button"
           class="btn-link"
-          onclick={() => (current = "register")}
-          >{t("Eu ainda não tenho conta")}</button
+          onclick={() => (current = "register")}>{t("Ainda sem conta")}</button
         >
         <button
           type="button"
           class="btn-link"
-          onclick={() => (current = "forgot")}
-          >{t("Eu esqueci a minha senha")}</button
+          onclick={() => (current = "forgot")}>{t("Recuperar senha")}</button
         >
       {:else if current !== "reset"}
         <button
           type="button"
           class="btn-link"
-          onclick={() => (current = "login")}>{t("Eu já tenho conta")}</button
+          onclick={() => (current = "login")}>{t("Já tem conta?")}</button
         >
       {/if}
     </div>

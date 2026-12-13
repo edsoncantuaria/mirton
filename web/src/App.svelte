@@ -199,13 +199,13 @@
       me = fresh;
     } catch (err) {
       checkout.error =
-        err instanceof Error ? err.message : t("Eu tropecei aqui dentro.");
+        err instanceof Error ? err.message : t("Algo falhou aqui dentro.");
     } finally {
       if (checkout) checkout.busy = false;
     }
   }
   const companyFields: Field[] = [
-    { key: "name", label: "Nome da minha imobiliária", required: true },
+    { key: "name", label: "Nome da imobiliária", required: true },
     { key: "document", label: "CNPJ" },
     { key: "phone", label: "Telefone" },
     { key: "address", label: "Endereço" },
@@ -216,7 +216,7 @@
     },
     { key: "fineBp", label: "Multa por atraso (%)", type: "percent" },
     { key: "interestBp", label: "Juros de mora ao mês (%)", type: "percent" },
-    { key: "logo", label: "Logo da minha imobiliária", type: "photo" },
+    { key: "logo", label: "Logo da imobiliária", type: "photo" },
   ];
   onMount(async () => {
     const params = new URLSearchParams(location.search);
@@ -293,7 +293,7 @@
               class="btn btn-ghost"
               aria-haspopup="menu"
               aria-expanded={accountOpen}
-              aria-label={t("Minha conta")}
+              aria-label={t("Conta")}
               onclick={() => (accountOpen = !accountOpen)}
               ><span class="user">{me.user.name}</span> …</button
             >
@@ -304,7 +304,7 @@
                   onclick={() => {
                     accountOpen = false;
                     companyForm = true;
-                  }}>{t("Minha imobiliária")}</button
+                  }}>{t("Imobiliária")}</button
                 >
                 <button
                   role="menuitem"
@@ -313,7 +313,7 @@
                     section = "plan";
                   }}>{t("Plano")}</button
                 >
-                <button role="menuitem" onclick={logout}>{t("Eu saio")}</button>
+                <button role="menuitem" onclick={logout}>{t("Sair")}</button>
               </span>
             {/if}
           </span>
@@ -366,10 +366,10 @@
 
 {#if companyForm && me}
   <FormModal
-    title={t("Minha imobiliária")}
+    title={t("Imobiliária")}
     fields={companyFields}
     initial={{ ...me.company }}
-    submitLabel={t("Eu salvo")}
+    submitLabel={t("Salvar")}
     {t}
     onclose={() => (companyForm = false)}
     onsubmit={async (values) => {
@@ -401,7 +401,7 @@
       <h2>{confirmState.msg}</h2>
       <div class="modal-foot">
         <button class="btn btn-ghost" onclick={() => (confirmState = null)}
-          >{t("Eu volto")}</button
+          >{t("Voltar")}</button
         >
         <button
           class="btn btn-primary"
@@ -413,12 +413,12 @@
               notify(
                 err instanceof Error
                   ? err.message
-                  : t("Eu tropecei aqui dentro."),
+                  : t("Algo falhou aqui dentro."),
                 true,
               );
             }
             confirmState = null;
-          }}>{t("Eu confirmo")}</button
+          }}>{t("Confirmar")}</button
         >
       </div>
     </div>

@@ -6,7 +6,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const data = (await res.json().catch(() => ({}))) as T & {
     error?: string;
   };
-  if (!res.ok) throw new Error(data.error ?? "Eu tropecei aqui dentro.");
+  if (!res.ok) throw new Error(data.error ?? "Algo falhou aqui dentro.");
   return data;
 }
 export const post = <T>(path: string, payload: unknown) =>

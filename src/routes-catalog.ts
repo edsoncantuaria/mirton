@@ -145,7 +145,7 @@ export function catalogRoutes(app: App): void {
     if (used && used.n > 0)
       throw new HttpError(
         409,
-        "Eu não apago quem está em contrato ou imóvel; eu corrijo o cadastro.",
+        "Quem está em contrato ou imóvel não pode ser apagado; corrija o cadastro.",
       );
     deps(c).db.run(
       "DELETE FROM people WHERE id = ? AND company_id = ?",
@@ -175,7 +175,7 @@ export function catalogRoutes(app: App): void {
     if (count && count.n >= plan.maxProperties)
       throw new HttpError(
         403,
-        `Meu plano ${plan.name} guarda até ${plan.maxProperties} imóveis. Eu subo de plano para cadastrar mais.`,
+        `O plano ${plan.name} guarda até ${plan.maxProperties} imóveis. Suba de plano para cadastrar mais.`,
       );
     const input = propertyInput(c, await body(c));
     if (
@@ -185,7 +185,7 @@ export function catalogRoutes(app: App): void {
         input.code,
       )
     )
-      throw new HttpError(409, "Eu já uso esse código em outro imóvel.");
+      throw new HttpError(409, "Esse código já está em uso em outro imóvel.");
     const propertyId = id("imo");
     deps(c).db.run(
       `INSERT INTO properties (id, company_id, code, title, kind, address,
@@ -231,7 +231,7 @@ export function catalogRoutes(app: App): void {
       propertyId,
     );
     if (clash)
-      throw new HttpError(409, "Eu já uso esse código em outro imóvel.");
+      throw new HttpError(409, "Esse código já está em uso em outro imóvel.");
     deps(c).db.run(
       `UPDATE properties SET code = ?, title = ?, kind = ?, address = ?,
        neighborhood = ?, city = ?, state = ?, zip = ?, bedrooms = ?,
@@ -275,7 +275,7 @@ export function catalogRoutes(app: App): void {
     if (used && used.n > 0)
       throw new HttpError(
         409,
-        "Eu não apago imóvel com contrato; eu marco como inativo.",
+        "Imóvel com contrato não pode ser apagado; marque como inativo.",
       );
     deps(c).db.run(
       "DELETE FROM properties WHERE id = ? AND company_id = ?",
@@ -294,6 +294,6 @@ export function getProperty(c: Ctx, propertyId: string) {
     propertyId,
     session(c).companyId,
   );
-  if (!row) throw new HttpError(404, "Eu não encontrei esse imóvel.");
+  if (!row) throw new HttpError(404, "Imóvel não encontrado.");
   return row;
 }

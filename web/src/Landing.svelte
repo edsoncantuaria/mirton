@@ -59,28 +59,28 @@
   ];
   const features = [
     [
-      "Meus imóveis com foto",
-      "Eu cadastro imóveis com fotos, características, condomínio e IPTU, e vejo a vacância da carteira.",
+      "Imóveis com foto",
+      "Imóveis com fotos, características, condomínio e IPTU, com vacância da carteira visível.",
     ],
     [
       "Contratos com reajuste",
-      "Eu reajusto pelo IGP-M ou IPCA informado, com histórico do percentual aplicado.",
+      "Reajustar pelo IGP-M ou IPCA informado, com histórico do percentual aplicado.",
     ],
     [
       "Cobrança do aluguel",
-      "Eu cobro por Pix copia-e-cola, Stripe ou Mercado Pago, em 1 a 12 vezes e com pagamento parcial.",
+      "Cobrar por Pix copia-e-cola, Stripe ou Mercado Pago, em 1 a 12 vezes e com pagamento parcial.",
     ],
     [
       "Repasse ao proprietário",
-      "Eu desconto a taxa de administração e os descontos, e marco o repasse pago na chave Pix do dono.",
+      "Taxa de administração e descontos deduzidos, com repasse marcado como pago na chave Pix do dono.",
     ],
     [
       "Vistoria e manutenção",
-      "Eu registro vistoria de entrada e saída com itens e fotos, e acompanho chamados com custo.",
+      "Vistoria de entrada e saída com itens e fotos, e chamados com custo acompanhados.",
     ],
     [
       "Funil de locação",
-      "Eu acompanho interessados, visitas agendadas e propostas até virar contrato.",
+      "Interessados, visitas agendadas e propostas acompanhados até virar contrato.",
     ],
   ];
   const plans = [
@@ -114,17 +114,17 @@
         />
       </div>
       <button class="btn btn-ghost" onclick={() => onEnter("login")}
-        >{t("Eu entro")}</button
+        >{t("Entrar")}</button
       >
       <button class="btn btn-primary" onclick={() => onEnter("register")}
-        >{t("Eu crio a minha conta")}</button
+        >{t("Criar conta")}</button
       >
     </div>
   </header>
 
   <main>
     <section class="hero">
-      <h1>{t("Eu administro a minha imobiliária sem planilha.")}</h1>
+      <h1>{t("Imobiliária sem planilha.")}</h1>
       <p>
         {t(
           "Imóveis, contratos, cobrança de aluguel, repasse ao proprietário, vistoria e funil de locação em uma carteira só — do anúncio ao repasse pago.",
@@ -132,17 +132,17 @@
       </p>
       <div class="hero-actions">
         <button class="btn btn-primary big" onclick={() => onEnter("register")}
-          >{t("Eu começo a minha carteira")}</button
+          >{t("Começar a carteira")}</button
         >
         <button class="btn btn-ghost big" onclick={() => onEnter("login")}
-          >{t("Eu já tenho conta")}</button
+          >{t("Já tem conta?")}</button
         >
       </div>
     </section>
 
-    <section class="preview" aria-label={t("Minha carteira de locação")}>
+    <section class="preview" aria-label={t("Carteira de locação")}>
       <div class="preview-head">
-        <strong>{t("Minha carteira de locação")}</strong>
+        <strong>{t("Carteira de locação")}</strong>
         <span class="muted">{t("exemplo ilustrativo")}</span>
       </div>
       <div
@@ -185,13 +185,13 @@
     </section>
 
     <section class="plans">
-      <h2>{t("Meus planos")}</h2>
+      <h2>{t("Planos")}</h2>
       <div class="plan-table table-wrap">
         <table style="min-width:0">
           <thead
             ><tr
-              ><th>{t("Plano")}</th><th>{t("Minha carteira")}</th><th
-                class="num">{t("Por mês")}</th
+              ><th>{t("Plano")}</th><th>{t("Carteira")}</th><th class="num"
+                >{t("Por mês")}</th
               ><th></th></tr
             ></thead
           >
@@ -203,7 +203,7 @@
                 <td class="num">{money(plan.price)}</td>
                 <td class="num"
                   ><button class="btn-link" onclick={() => onEnter("register")}
-                    >{t("Eu escolho")}</button
+                    >{t("Escolher")}</button
                   ></td
                 >
               </tr>
@@ -213,7 +213,7 @@
       </div>
       <p class="muted">
         {t(
-          "Eu pago o plano por Pix, Stripe ou Mercado Pago, em até 12 vezes e com pagamento parcial.",
+          "Pagar o plano por Pix, Stripe ou Mercado Pago, em até 12 vezes e com pagamento parcial.",
         )}
       </p>
     </section>

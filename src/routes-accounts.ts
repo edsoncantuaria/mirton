@@ -30,8 +30,7 @@ export function accountRoutes(app: App): void {
   });
   app.post("/api/plans/:id/checkout", async (c: Ctx) => {
     const plan = planById(param(c, "id"));
-    if (plan.id === session(c).plan)
-      throw new HttpError(409, "Eu já estou nesse plano.");
+    if (plan.id === session(c).plan) throw new HttpError(409, "Plano atual.");
     const input = await body<Record<string, unknown>>(c);
     const charge = await createCharge(
       deps(c).db,
@@ -40,7 +39,7 @@ export function accountRoutes(app: App): void {
         companyName: session(c).companyName,
         purpose: "plan",
         refId: plan.id,
-        title: `Alvra ${plan.name} — minha imobiliária`,
+        title: `Alvra ${plan.name} — imobiliária`,
         provider: optionalText(input.provider, 30),
         amountCents: requireInt(
           input.amountCents ?? plan.priceCents,
@@ -62,7 +61,7 @@ export function accountRoutes(app: App): void {
       `UPDATE companies SET name = ?, document = ?, phone = ?, address = ?,
        logo = ?, admin_fee_bp = ?, fine_bp = ?, interest_bp = ?
        WHERE id = ?`,
-      requireText(input.name, "o nome da minha imobiliária"),
+      requireText(input.name, "o nome da imobiliária"),
       optionalText(input.document, 30),
       optionalText(input.phone, 30),
       optionalText(input.address),

@@ -54,7 +54,7 @@ async function register(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       name: "Edson",
-      companyName: "Minha Imobiliária",
+      companyName: "Imobiliária Exemplo",
       email,
       password: "senha-forte-1",
     }),
@@ -175,7 +175,7 @@ describe("domínio", () => {
   it("pix copia-e-cola com CRC", () => {
     const code = pixCode(
       "a@b.com",
-      "Minha Imobiliária",
+      "Imobiliária Exemplo",
       "SAO PAULO",
       123456,
       "chg1",
@@ -198,7 +198,7 @@ describe("conta e isolamento", () => {
     const anon = await app.request("/api/me");
     expect(anon.status).toBe(401);
   });
-  it("outra imobiliária não vê meus imóveis", async () => {
+  it("outra imobiliária não vê os imóveis alheios", async () => {
     const app = makeApp();
     const a = await register(app, "a@imobiliaria.com");
     await seedContract(app, a.cookie);

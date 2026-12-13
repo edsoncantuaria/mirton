@@ -49,7 +49,7 @@
     </div>
     {#if checkout.result}
       {#if checkout.result.pixCode}
-        <p>{t("Eu copio o Pix copia-e-cola e pago no meu banco:")}</p>
+        <p>{t("Copiar o Pix copia-e-cola e pagar no banco:")}</p>
         <textarea
           class="input"
           rows="4"
@@ -62,28 +62,28 @@
             onclick={() =>
               navigator.clipboard.writeText(
                 String(checkout?.result?.pixCode ?? ""),
-              )}>{t("Eu copio o código")}</button
+              )}>{t("Copiar o código")}</button
           >
           <button class="btn btn-primary" onclick={onclose}
-            >{t("Eu fecho")}</button
+            >{t("Fechar")}</button
           >
         </div>
       {:else if checkout.result.checkoutUrl}
-        <p>{t("Eu concluo o pagamento no provedor:")}</p>
+        <p>{t("Concluir o pagamento no provedor:")}</p>
         <div class="modal-foot">
           <a
             class="btn btn-primary"
             href={String(checkout.result.checkoutUrl)}
             target="_blank"
-            rel="noreferrer">{t("Eu abro o pagamento")}</a
+            rel="noreferrer">{t("Abrir o pagamento")}</a
           >
-          <button class="btn" onclick={onclose}>{t("Eu fecho")}</button>
+          <button class="btn" onclick={onclose}>{t("Fechar")}</button>
         </div>
       {/if}
     {:else}
       <div class="form-grid">
         <label
-          ><span>{t("Como eu pago")}</span>
+          ><span>{t("Forma de pagamento")}</span>
           <Select
             bind:value={checkout.provider}
             options={[
@@ -91,7 +91,7 @@
               { value: "stripe", label: "Stripe" },
               { value: "mercadopago", label: "Mercado Pago" },
             ]}
-            label={t("Como eu pago")}
+            label={t("Forma de pagamento")}
           />
         </label>
         <label
@@ -102,7 +102,7 @@
             bind:value={checkout.amount}
           />
           <small
-            >{t("Eu posso pagar uma parte agora, até")}
+            >{t("Pagamento parcial agora, até")}
             {money(checkout.maxCents)}.</small
           >
         </label>
@@ -122,13 +122,13 @@
           {checkout.error}
         </p>{/if}
       <div class="modal-foot">
-        <button class="btn btn-ghost" onclick={onclose}>{t("Eu volto")}</button>
+        <button class="btn btn-ghost" onclick={onclose}>{t("Voltar")}</button>
         <button
           class="btn btn-primary"
           disabled={checkout.busy}
           onclick={onsubmit}
         >
-          {checkout.busy ? t("Um momento…") : t("Eu gero a cobrança")}
+          {checkout.busy ? t("Um momento…") : t("Gerar cobrança")}
         </button>
       </div>
     {/if}

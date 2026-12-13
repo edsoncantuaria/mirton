@@ -31,7 +31,7 @@
   } | null>(null);
   function payoutForm(row: Row) {
     form = {
-      title: t("Eu ajusto o repasse"),
+      title: t("Ajustar o repasse"),
       fields: [
         {
           key: "deductionsCents",
@@ -61,7 +61,7 @@
       await reload();
     } catch (err) {
       notify(
-        err instanceof Error ? err.message : t("Eu tropecei aqui dentro."),
+        err instanceof Error ? err.message : t("Algo falhou aqui dentro."),
         true,
       );
     }
@@ -72,18 +72,18 @@
 <div class="toolbar">
   <span class="muted"
     >{t(
-      "Eu repasso ao proprietário o aluguel recebido, menos a taxa de administração.",
+      "Repassar ao proprietário o aluguel recebido, menos a taxa de administração.",
     )}</span
   >
   <span class="spacer"></span>
   <button class="btn btn-primary" onclick={generatePayouts}
-    >{t("Eu gero os repasses do mês")}</button
+    >{t("Gerar os repasses do mês")}</button
   >
 </div>
 {#if data.payouts.length === 0}
   <div class="empty">
     <strong>{t("Nenhum repasse neste mês.")}</strong>{t(
-      "Eu gero os repasses a partir dos aluguéis recebidos.",
+      "Gerar os repasses a partir dos aluguéis recebidos.",
     )}
   </div>
 {:else}
@@ -165,7 +165,7 @@
     {#if selected.status === "pending"}
       <div class="detail-actions">
         <button class="btn" onclick={() => selected && payoutForm(selected)}
-          >{t("Eu ajusto descontos")}</button
+          >{t("Ajustar descontos")}</button
         >
         <button
           class="btn btn-primary"
@@ -174,7 +174,7 @@
             notify(t("Repasse pago."));
             selected = null;
             await reload();
-          }}>{t("Eu marco como pago")}</button
+          }}>{t("Marcar como pago")}</button
         >
       </div>
     {/if}
@@ -186,7 +186,7 @@
     title={form.title}
     fields={form.fields}
     initial={form.initial}
-    submitLabel={t("Eu salvo")}
+    submitLabel={t("Salvar")}
     {t}
     onclose={() => (form = null)}
     onsubmit={form.submit}

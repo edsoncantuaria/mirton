@@ -50,7 +50,7 @@
       for (const field of fields) {
         const raw = values[field.key] ?? "";
         if (field.required && !raw.trim())
-          throw new Error(`${t("Eu preciso de")} ${t(field.label)}.`);
+          throw new Error(`${t("Informe")} ${t(field.label)}.`);
         if (field.type === "money") payload[field.key] = parseMoney(raw);
         else if (field.type === "int")
           payload[field.key] = Number.parseInt(raw || "0", 10) || 0;
@@ -63,7 +63,7 @@
       onclose();
     } catch (err) {
       error =
-        err instanceof Error ? err.message : t("Eu tropecei aqui dentro.");
+        err instanceof Error ? err.message : t("Algo falhou aqui dentro.");
     } finally {
       busy = false;
     }
@@ -141,7 +141,7 @@
       {#if error}<p class="form-error" role="alert">{error}</p>{/if}
       <div class="modal-foot">
         <button type="button" class="btn btn-ghost" onclick={onclose}>
-          {t("Eu volto")}
+          {t("Voltar")}
         </button>
         <button type="submit" class="btn btn-primary" disabled={busy}>
           {busy ? t("Salvando…") : submitLabel}
