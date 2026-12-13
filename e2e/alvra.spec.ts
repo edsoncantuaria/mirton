@@ -9,7 +9,7 @@ test("fluxo completo da locação", async ({ page }) => {
     page.getByRole("heading", { name: /Imobiliária sem planilha/ }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Começar a carteira" }).click();
-  await page.getByLabel("Nome").fill("Edson");
+  await page.getByLabel("Nome", { exact: true }).fill("Edson");
   await page.getByLabel("Nome da imobiliária").fill("Imobiliária Horizonte");
   await page.getByLabel("E-mail").fill("e2e@imobiliaria.com");
   await page.getByLabel("Senha").fill("senha-forte-1");
@@ -96,7 +96,7 @@ test("fluxo completo da locação", async ({ page }) => {
   await page.getByRole("button", { name: "Cobrar por Pix ou cartão" }).click();
   await page.getByRole("button", { name: "Gerar cobrança" }).click();
   await expect(page.getByText(/copia-e-cola/)).toBeVisible();
-  await page.getByRole("button", { name: "Fechar" }).click();
+  await page.locator("button.btn-primary", { hasText: "Fechar" }).click();
 
   const rents = await (
     await api.get(`/api/rent-charges?competence=${competence}`)
