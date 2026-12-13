@@ -86,7 +86,7 @@
       {/if}
     {:else}
       <div class="kpi-row">
-        <div class="kpi">
+        <button type="button" class="kpi" onclick={() => go("properties")}>
           <span>{t("Ocupação da carteira")}</span><strong
             >{report.properties.occupancyPct.toLocaleString("pt-BR")}%</strong
           ><small
@@ -95,8 +95,8 @@
             {report.properties.total}
             {t("imóveis alugados")}</small
           >
-        </div>
-        <div class="kpi">
+        </button>
+        <button type="button" class="kpi" onclick={() => go("rent")}>
           <span>{t("Recebido no mês")}</span><strong
             >{money(report.rent.receivedCents)}</strong
           ><small
@@ -104,27 +104,27 @@
             {money(report.rent.expectedCents)}
             {t("esperados")}</small
           >
-        </div>
-        <div class="kpi">
+        </button>
+        <button type="button" class="kpi" onclick={() => go("rent")}>
           <span>{t("Inadimplência")}</span><strong
             >{money(report.rent.overdueCents)}</strong
           ><small>{report.rent.overdueCount} {t("aluguéis vencidos")}</small>
-        </div>
-        <div class="kpi">
+        </button>
+        <button type="button" class="kpi" onclick={() => go("payouts")}>
           <span>{t("Repasses pendentes")}</span><strong
             >{money(report.payouts.pendingCents)}</strong
           ><small
             >{t("taxa do mês")}: {money(report.payouts.adminFeeCents)}</small
           >
-        </div>
-        <div class="kpi">
+        </button>
+        <button type="button" class="kpi" onclick={() => go("properties")}>
           <span>{t("Vacância média")}</span><strong
             >{report.properties.avgVacancyDays} {t("dias")}</strong
           ><small
             >{report.properties.available}
             {t("imóveis disponíveis")}</small
           >
-        </div>
+        </button>
       </div>
     {/if}
     <div class="grid-2">
@@ -133,6 +133,9 @@
         {#if report.expiring.length === 0}<p class="muted">
             {t("Nenhum contrato vencendo agora.")}
           </p>
+          <button class="btn" onclick={() => go("contracts")}
+            >{t("Ver contratos")}</button
+          >
         {:else}
           <div class="table-wrap" style="border:0">
             <table style="min-width:0">
@@ -161,6 +164,9 @@
         {#if report.upcomingVisits.length === 0}<p class="muted">
             {t("Nenhuma visita agendada.")}
           </p>
+          <button class="btn" onclick={() => go("funnel")}
+            >{t("Ver funil")}</button
+          >
         {:else}
           <div class="table-wrap" style="border:0">
             <table style="min-width:0">

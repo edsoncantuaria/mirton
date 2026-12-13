@@ -401,6 +401,19 @@ tbody tr:last-child td {
   padding: 14px 16px;
   border-right: 1px solid var(--border);
 }
+button.kpi {
+  background: none;
+  border: 0;
+  border-right: 1px solid var(--border);
+  text-align: left;
+}
+button.kpi:hover {
+  background: var(--bg);
+}
+button.kpi:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
 .kpi:last-child {
   border-right: 0;
 }
@@ -443,7 +456,8 @@ tbody tr:last-child td {
   .toolbar .search {
     width: 100%;
   }
-  .kpi {
+  .kpi,
+  button.kpi {
     border-right: 0;
     border-bottom: 1px solid var(--border);
   }

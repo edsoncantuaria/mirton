@@ -398,5 +398,6 @@ export const EN: Record<string, string> = {
   "Buscar imóvel, pessoa ou contrato": "Search property, person or contract",
   Conta: "Account",
   "Ver contratos": "See contracts",
+  "Ver funil": "See funnel",
   "Nada pedindo atenção agora.": "Nothing needs attention right now.",
 };

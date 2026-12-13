@@ -401,5 +401,6 @@ export const ES: Record<string, string> = {
   "Buscar imóvel, pessoa ou contrato": "Buscar inmueble, persona o contrato",
   Conta: "Cuenta",
   "Ver contratos": "Ver contratos",
+  "Ver funil": "Ver embudo",
   "Nada pedindo atenção agora.": "Nada pide atención ahora.",
 };
