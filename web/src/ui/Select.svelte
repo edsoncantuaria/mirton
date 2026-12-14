@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { MorphIcon } from "morphicons/svelte";
   interface Option {
     value: string;
     label: string;
@@ -36,14 +37,13 @@
     onblur={() => setTimeout(() => (open = false), 150)}
   >
     <span>{current}</span>
-    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-      <path
-        d="M2.5 4.5 6 8l3.5-3.5"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.5"
-      />
-    </svg>
+    <MorphIcon
+      icon={open ? "M5 15l7-7 7 7" : "M5 9l7 7 7-7"}
+      size={12}
+      strokeWidth={3}
+      reducedMotion="user"
+      aria-hidden="true"
+    />
   </button>
   {#if open}
     <div class="menu" role="listbox">
