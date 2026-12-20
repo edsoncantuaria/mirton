@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onCta } from "./cta.svelte";
   import { post, put } from "./api";
   import {
     CONTRACT_STATUS,
@@ -9,11 +10,12 @@
     statusDot,
   } from "./labels";
   import type { Data, Field, Row } from "./types";
-  import { competenceLabel, dateBR, money } from "./ui";
+  import { competenceLabel, dateBR, money, plusYear } from "./ui";
   import CompetenceBar from "./ui/CompetenceBar.svelte";
   import FormModal from "./ui/FormModal.svelte";
 
   let {
+    ctaTick,
     section,
     data,
     t,
@@ -22,7 +24,9 @@
     competence,
     setCompetence,
     openCheckout,
+    confirmAction,
   }: {
+    ctaTick: number;
     section: "contracts" | "rent";
     data: Data;
     t: (s: string) => string;
@@ -39,7 +43,12 @@
         installments: number,
       ) => Promise<Row>;
     }) => void;
+    confirmAction: (msg: string, action: () => Promise<void>) => void;
   } = $props();
+  onCta(
+    () => ctaTick,
+    () => (section === "contracts" ? contractForm() : void generateRent()),
+  );
 
   let selected = $state<Row | null>(null);
   let form = $state<{
@@ -176,6 +185,51 @@
       },
     };
   }
+  function renewForm(row: Row) {
+    form = {
+      title: t("Renovar o contrato"),
+      fields: [
+        { key: "endDate", label: "Novo fim", type: "date", required: true },
+        {
+          key: "percentBp",
+          label: "Reajuste na renovação (%)",
+          type: "percent",
+          hint: "Deixar em 0 para manter o aluguel.",
+        },
+        {
+          key: "indexKind",
+          label: "Índice",
+          type: "select",
+          options: INDEX_KINDS,
+        },
+      ],
+      initial: {
+        endDate: plusYear(String(row.endDate)),
+        percentBp: 0,
+        indexKind: row.indexKind,
+      },
+      submit: async (values) => {
+        await post(`/api/contracts/${row.id}/renew`, values);
+        notify(t("Contrato renovado."));
+        selected = null;
+        await reload();
+      },
+    };
+  }
+  function closeContract(row: Row, status: "ended" | "cancelled") {
+    confirmAction(
+      status === "ended"
+        ? t("Encerrar esse contrato? O imóvel volta a ficar disponível.")
+        : t(
+            "Cancelar esse contrato? As cobranças futuras sem pagamento são canceladas e o imóvel volta a ficar disponível.",
+          ),
+      async () => {
+        await post(`/api/contracts/${row.id}/close`, { status });
+        selected = null;
+        await reload();
+      },
+    );
+  }
   function payForm(row: Row) {
     form = {
       title: t("Registrar o recebimento"),
@@ -224,9 +278,6 @@
       {t("contratos vigentes")}</span
     >
     <span class="spacer"></span>
-    <button class="btn btn-primary" onclick={() => contractForm()}
-      >{t("Assinar um contrato")}</button
-    >
   </div>
   {#if data.contracts.length === 0}
     <div class="empty">
@@ -338,6 +389,21 @@
         <button class="btn" onclick={() => selected && readjustForm(selected)}
           >{t("Reajustar pelo índice")}</button
         >
+        <button class="btn" onclick={() => selected && renewForm(selected)}
+          >{t("Renovar")}</button
+        >
+        {#if selected.status === "active"}
+          <button
+            class="btn"
+            onclick={() => selected && closeContract(selected, "ended")}
+            >{t("Encerrar")}</button
+          >
+          <button
+            class="btn btn-danger"
+            onclick={() => selected && closeContract(selected, "cancelled")}
+            >{t("Cancelar o contrato")}</button
+          >
+        {/if}
       </div>
     </section>
   {/if}
@@ -348,9 +414,6 @@
       >{t("Gerar os aluguéis do mês a partir dos contratos vigentes.")}</span
     >
     <span class="spacer"></span>
-    <button class="btn btn-primary" onclick={generateRent}
-      >{t("Gerar os aluguéis do mês")}</button
-    >
   </div>
   {#if data.rentCharges.length === 0}
     <div class="empty">
@@ -472,12 +535,28 @@
             >{t("Registrar o recebimento")}</button
           >
           <button
+            class="btn btn-danger"
+            onclick={() =>
+              confirmAction(
+                t(
+                  "Cancelar essa cobrança? O valor deixa de contar como a receber.",
+                ),
+                async () => {
+                  await post(`/api/rent-charges/${selected?.id}/cancel`, {});
+                  selected = null;
+                  await reload();
+                },
+              )}>{t("Cancelar a cobrança")}</button
+          >
+        </div>
+      {/if}
+      {#if Number(selected.paidCents) > 0}
+        <div class="detail-actions">
+          <a
             class="btn"
-            onclick={async () => {
-              await post(`/api/rent-charges/${selected?.id}/cancel`, {});
-              selected = null;
-              await reload();
-            }}>{t("Cancelar a cobrança")}</button
+            href={`/api/rent-charges/${selected.id}/receipt`}
+            target="_blank"
+            rel="noopener">{t("Abrir o recibo")}</a
           >
         </div>
       {/if}

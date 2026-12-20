@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Check, ChevronDown } from "lucide-svelte";
   import flagBr from "../assets/flags/br.svg";
   import flagUs from "../assets/flags/us.svg";
   import flagEs from "../assets/flags/es.svg";
@@ -50,7 +51,7 @@
   >
     <img class="lang-flag" src={current.flag} alt="" aria-hidden="true" />
     <span>{current.code}</span>
-    <span aria-hidden="true" class="lang-chev">▾</span>
+    <span aria-hidden="true" class="lang-chev"><ChevronDown size={14} /></span>
   </button>
   {#if open}
     <div class="lang-menu" role="listbox" aria-label={label}>
@@ -68,7 +69,9 @@
           <img class="lang-flag" src={o.flag} alt="" aria-hidden="true" />
           <span>{o.code}</span>
           {#if o.value === value}
-            <span aria-hidden="true" class="lang-check">✓</span>
+            <span aria-hidden="true" class="lang-check"
+              ><Check size={14} /></span
+            >
           {/if}
         </button>
       {/each}

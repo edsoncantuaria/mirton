@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ImagePlus, Upload } from "lucide-svelte";
   let {
     value = $bindable(""),
     label,
@@ -38,33 +39,12 @@
     <img src={value} alt={label} />
   {:else}
     <div class="photo-empty" aria-hidden="true">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-        <rect
-          x="3"
-          y="6"
-          width="18"
-          height="14"
-          rx="2"
-          stroke="currentColor"
-          stroke-width="1.6"
-        />
-        <circle
-          cx="12"
-          cy="13"
-          r="3.2"
-          stroke="currentColor"
-          stroke-width="1.6"
-        />
-        <path
-          d="M8 6l1.2-2h5.6L16 6"
-          stroke="currentColor"
-          stroke-width="1.6"
-        />
-      </svg>
+      <ImagePlus size={20} strokeWidth={1.75} />
     </div>
   {/if}
   <div class="photo-actions">
     <button type="button" class="btn btn-ghost" onclick={() => input.click()}>
+      <Upload size={14} aria-hidden="true" />
       {value ? t("Trocar a foto") : t("Escolher uma foto")}
     </button>
     {#if value}
@@ -95,7 +75,7 @@
     width: 72px;
     height: 54px;
     object-fit: cover;
-    border-radius: 6px;
+    border-radius: var(--r);
     border: 1px solid var(--border);
     flex: none;
   }

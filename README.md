@@ -1,4 +1,4 @@
-# Alvra — real estate agency and leasing
+# Mirton — real estate agency and leasing
 
 [Português](README.pt-BR.md) · [Español](README.es.md)
 
@@ -8,23 +8,32 @@ inspections, maintenance, leasing funnel and portfolio report.
 
 The home opens with exceptions only and one portfolio call to action; navigation has six primary sections plus More, global search in the header, account in a menu and actionable toasts.
 
-![Alvra floor plan landing](capturas/landing-1440.png)
-![Alvra landing mobile](capturas/landing-390.png)
-![Alvra home](capturas/inicio-1440.png)
-![Alvra properties](capturas/imoveis-1440.png)
-![Alvra mobile](capturas/inicio-390.png)
+![Mirton landing](capturas/landing-1440.png)
+![Key board with split-flap](capturas/landing-quadro-1440.png)
+![Portfolio proof](capturas/landing-prova-1440.png)
+![Sign in](capturas/login-1440.png)
+![Mirton home](capturas/inicio-1440.png)
+![Contracts](capturas/contratos-1440.png)
+![Inspections](capturas/vistorias-1440.png)
+![Landing mobile](capturas/landing-390.png)
+![Mobile home](capturas/inicio-390.png)
 
 ## Visual identity
 
-**Concept — "The portfolio floor plan":** Alvra originally declared a neutral enterprise surface (`#F7F8FA`, Inter, thin `#0F766E` accent filet, small floor-plan icon), which made it visually indistinguishable from adjacent leasing tools. To resolve that divergence, the petrol-teal field and the floor plan were promoted to the product's actual spatial architecture:
+**Concept — "The gallery wall":** white wall, framed pieces, one warm accent.
 
-- **Palette:** deep petrol `#083F3E` dominant blueprint field and navigation rail, warm ivory `#F2EBD9` drafting lines and icons, warm ivory canvas `#F4EFE4` with vellum `#FBF8F1` surfaces in the logged-in app, and contained burnt orange `#E86A33` (paired with `#051F1E` AA ink on CTAs) for active doors, rail indicators, and primary actions.
-- **Typography:** `Archivo Variable` for architectural headings, spaced uppercase room/column labels, and tabular figures.
-- **Landing & signature motion:** 5 interconnected rooms (Listing/Visit, Contract, Rent, Payout, Inspection/Maintenance) with hinged doors whose quarter-circle arcs swing open reversibly as each stage is selected or scrolled into view, paired with an interactive labeled-demo proof and a dedicated vertical floor-plan composition on `390px` mobile.
-- **Logged-in shell:** 76px deep-petrol rail (and mobile bottom bar) with ivory icons and orange active state, top floor-plan seal, and tables framed with dimension-line headers.
+- **Palette:** ink `#211A16`, terracotta `#B75928` (primary action, active item and punctual highlight only), white `#FFFFFF`, light stone `#F5F1EC`, hairline `#E3DAD0`.
+- **Typography:** Montserrat Variable (light, monumental display) and Public Sans Variable (interface, tabular figures).
+- **Mark:** `MapPinHouse` (lucide) in a terracotta square with a cut corner; same drawing in the favicon (`web/public/favicon.svg`).
+- **Navigation:** light editorial masthead (destinations as text, global search, contextual primary action, flags, account) plus a breadcrumb bar (agency / screen / exceptions of the day). Mobile: compact masthead and bottom bar with More.
+- **Landing:** monumental wordmark, framed facade, split-flap key board (Sourcing, Contract, Rent, Payout), neighbourhood strip that speeds up with scrolling, an interactive portfolio proof that uses the same rules as the server, and three pieces that settle on the wall. Everything is static under `prefers-reduced-motion`.
 
 ## Features
 
+- **Lease lifecycle**: sign, adjust, **renew** (new end date plus optional adjustment), **end** or **cancel** (future unpaid charges are cancelled, the property becomes available).
+- **Receipt** for every rent with a payment (printable page) and charge cancellation with confirmation.
+- **Inspections** scheduled, **rescheduled**, completed (requires at least one item) or cancelled; tickets opened, started, completed or cancelled.
+- **Export**: CSV per area (properties, people, leases, rents, payouts; semicolon separated, opens in Excel) and a full JSON backup of the agency.
 - **Properties** with photos, features, condo fee, property tax, owner and
   vacancy tracking.
 - **Owners and tenants** with photos, documents and payout Pix key.
@@ -45,6 +54,13 @@ The home opens with exceptions only and one portfolio call to action; navigation
   120/150, Portfolio 500/600), paid by Pix, Stripe or Mercado Pago.
 - Interface in Portuguese, English and Spanish.
 
+## Production
+
+- Set `APP_URL` to the public `https://` address: the session cookie becomes `Secure`.
+- `MIRTON_DB` must point to a persistent volume; back it up with the JSON export or by copying the SQLite file.
+- Configure `PIX_KEY`, SMTP (`SMTP_*`, required for password recovery) and, optionally, Stripe and Mercado Pago variables from `.env.example`.
+- There is no demo seed in the server. `npm run screenshots` fills a throwaway database in `/tmp` through the public API and never touches `MIRTON_DB`.
+
 ## Stack
 
 Svelte 5 + Vite (web), Hono + TypeScript + `node:sqlite` (API), Vitest and
@@ -61,7 +77,7 @@ PIX_KEY=agency@example.com npm start   # http://localhost:4173
 Configuration is by environment variables only (see `.env.example`):
 `PIX_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
 `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`, `SMTP_HOST`,
-`SMTP_FROM`, `APP_URL`, `ALVRA_DB`. Without a configured provider, charging
+`SMTP_FROM`, `APP_URL`, `MIRTON_DB`. Without a configured provider, charging
 returns a clear error — there is no demo mode. Password recovery sends a
 real email through SMTP.
 
@@ -77,6 +93,6 @@ npm run screenshots
 ## Deploy
 
 Build, set the environment variables above, run `node dist/main.js` behind
-your reverse proxy with a persistent volume for `ALVRA_DB`. Point Stripe and
+your reverse proxy with a persistent volume for `MIRTON_DB`. Point Stripe and
 Mercado Pago webhooks to `/api/webhooks/stripe` and
 `/api/webhooks/mercadopago`; signatures are verified.

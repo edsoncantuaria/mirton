@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ChevronLeft, ChevronRight } from "lucide-svelte";
   import { dateBR } from "../ui";
 
   let {
@@ -62,7 +63,7 @@
           onmousedown={(e) => {
             e.preventDefault();
             shift(-1);
-          }}>‹</button
+          }}><ChevronLeft size={16} aria-hidden="true" /></button
         >
         <strong>{monthName}</strong>
         <button
@@ -71,7 +72,7 @@
           onmousedown={(e) => {
             e.preventDefault();
             shift(1);
-          }}>›</button
+          }}><ChevronRight size={16} aria-hidden="true" /></button
         >
       </div>
       <div class="cal-grid dow">
@@ -119,7 +120,7 @@
     width: 252px;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--r);
     padding: 10px;
   }
   .cal-head {
@@ -134,7 +135,7 @@
     background: var(--surface);
     width: 28px;
     height: 28px;
-    border-radius: 6px;
+    border-radius: var(--r);
     cursor: pointer;
     color: var(--text);
   }
@@ -148,13 +149,12 @@
     color: var(--muted);
     font-size: 11px;
     margin-bottom: 4px;
-    text-transform: uppercase;
   }
   .cal-grid button {
     border: 0;
     background: none;
     height: 30px;
-    border-radius: 6px;
+    border-radius: var(--r);
     cursor: pointer;
     font: inherit;
     color: var(--text);

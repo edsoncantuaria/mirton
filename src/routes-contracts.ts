@@ -51,7 +51,7 @@ const RENT_FROM = `FROM rent_charges r
   JOIN people t ON t.id = ct.tenant_id
   JOIN people o ON o.id = ct.owner_id`;
 
-interface ContractRow {
+export interface ContractRow {
   id: string;
   propertyId: string;
   ownerId: string;
@@ -62,7 +62,7 @@ interface ContractRow {
   adminFeeBp: number;
   status: string;
 }
-function getContract(c: Ctx, contractId: string): ContractRow {
+export function getContract(c: Ctx, contractId: string): ContractRow {
   return ownRow<ContractRow>(
     c,
     "contracts",
@@ -117,11 +117,12 @@ function contractInput(c: Ctx, input: Record<string, unknown>) {
       "active",
       "ended",
       "renewed",
+      "cancelled",
     ]),
     notes: optionalText(input.notes, 1000),
   };
 }
-function syncPropertyStatus(c: Ctx, propertyId: string): void {
+export function syncPropertyStatus(c: Ctx, propertyId: string): void {
   const active = deps(c).db.get<{ n: number }>(
     "SELECT COUNT(*) AS n FROM contracts WHERE property_id = ? AND status = 'active'",
     propertyId,
@@ -141,6 +142,36 @@ function syncPropertyStatus(c: Ctx, propertyId: string): void {
       propertyId,
       session(c).companyId,
     );
+}
+
+export function recordReadjustment(
+  c: Ctx,
+  contract: ContractRow,
+  indexKind: string,
+  percentBp: number,
+  newRent: number,
+  appliedOn: string,
+): void {
+  deps(c).db.run(
+    `INSERT INTO contract_adjustments (id, company_id, contract_id, index_kind,
+     percent_bp, old_rent_cents, new_rent_cents, applied_on, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    id("adj"),
+    session(c).companyId,
+    contract.id,
+    indexKind,
+    percentBp,
+    contract.rentCents,
+    newRent,
+    appliedOn,
+    nowIso(),
+  );
+  deps(c).db.run(
+    "UPDATE contracts SET rent_cents = ? WHERE id = ? AND company_id = ?",
+    newRent,
+    contract.id,
+    session(c).companyId,
+  );
 }
 
 export function contractRoutes(app: App): void {
@@ -239,28 +270,9 @@ export function contractRoutes(app: App): void {
     if (!isDate(appliedOn))
       throw new HttpError(400, "A data de reajuste não fecha.");
     const newRent = readjustedRent(contract.rentCents, percentBp);
-    deps(c).db.tx(() => {
-      deps(c).db.run(
-        `INSERT INTO contract_adjustments (id, company_id, contract_id, index_kind,
-         percent_bp, old_rent_cents, new_rent_cents, applied_on, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        id("adj"),
-        session(c).companyId,
-        contract.id,
-        indexKind,
-        percentBp,
-        contract.rentCents,
-        newRent,
-        appliedOn,
-        nowIso(),
-      );
-      deps(c).db.run(
-        "UPDATE contracts SET rent_cents = ? WHERE id = ? AND company_id = ?",
-        newRent,
-        contract.id,
-        session(c).companyId,
-      );
-    });
+    deps(c).db.tx(() =>
+      recordReadjustment(c, contract, indexKind, percentBp, newRent, appliedOn),
+    );
     return c.json({
       contractId: contract.id,
       indexKind,

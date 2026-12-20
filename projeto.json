@@ -1,27 +1,40 @@
 {
-  "nome": "Alvra",
-  "slug": "alvra",
-  "descricao": "Administração da imobiliária em planta da carteira: imóveis e pessoas com foto, contratos com reajuste IGP-M/IPCA, cobrança de aluguel Pix/Stripe/Mercado Pago 1-12x parcial, repasse ao proprietário com taxa de administração, vistoria com itens e fotos, manutenção, funil de locação e relatório de carteira.",
+  "nome": "Mirton",
+  "slug": "mirton",
+  "descricao": "Administração de locação para imobiliária: imóveis e pessoas com foto, contratos com reajuste IGP-M/IPCA, renovação e encerramento, cobrança de aluguel Pix/Stripe/Mercado Pago 1-12x parcial com recibo, repasse ao proprietário, vistoria agendada com itens e fotos, manutenção, funil de locação, relatório e exportação.",
   "paleta": [
-    "#083F3E petróleo profundo (campo da landing, rail e barra inferior)",
-    "#F2EBD9 marfim de linha técnica (paredes, portas, cotas e ícones no petróleo)",
-    "#F4EFE4 marfim quente claro (fundo do app logado)",
-    "#FBF8F1 papel técnico claro (superfícies, tabelas com cota e painéis)",
-    "#E86A33 laranja queimado contido (CTA primário com texto #051F1E AA, porta ativa e indicador do rail)",
-    "#102423 tinta petróleo escura (texto principal no app)"
+    "#211A16 tinta (texto, linhas fortes, quadro split-flap)",
+    "#B75928 terracota (só ação primária, item ativo e destaque pontual; branco sobre ele passa AA 4,7:1)",
+    "#FFFFFF parede de galeria (fundo e superfícies)",
+    "#F5F1EC pedra clara (moldura, sub-barra de contexto, quadro)",
+    "#E3DAD0 hairline (bordas)",
+    "#6B5F55 texto secundário"
   ],
-  "fontes": ["Archivo Variable"],
-  "forma": "planta baixa técnica em campo azul-petróleo #083F3E com paredes, cotas e portas giratórias marfim #F2EBD9 na landing; no app logado, rail petróleo de 76px com ícones marfim e ativo laranja #E86A33, fundo marfim quente #F4EFE4, tabelas com linhas de cota, selo planta no topo e painel de detalhe inferior embutido",
-  "navegacao": "na landing, percorrer os 5 cômodos da planta (Captação/Visita, Contrato, Aluguel, Repasse, Vistoria/Manutenção) por clique ou rolagem; no app logado, rail estreito petróleo que vira barra inferior petróleo com Mais no celular",
+  "fontes": [
+    "Montserrat Variable (display 300/500, tracking apertado)",
+    "Public Sans Variable (interface 400-600, números tabulares)"
+  ],
+  "forma": "parede branca de galeria: peças (fachada, prova, telas) emolduradas por hairline com anel de pedra e plaqueta Nº; raio 2px; marca em quadrado terracota com canto cortado (clip-path) e ícone MapPinHouse branco",
+  "navegacao": "masthead editorial claro (marca à esquerda; destinos em texto ao centro; busca global + CTA primário contextual verbo+objeto + bandeiras + conta à direita) e sub-barra breadcrumb Imobiliária / tela / exceções do dia; no celular masthead compacto + barra inferior com Mais",
   "anti_padrao": [
-    "fundo neutro enterprise #F7F8FA com filete fino",
-    "Inter como fonte principal",
-    "hero em 2 colunas com screenshot",
-    "grade de cards iguais",
-    "inbox 3 colunas",
-    "lista e detalhe permanente como landing",
-    "kanban genérico"
+    "rail lateral de ícones",
+    "planta baixa petróleo (Alvra antigo)",
+    "Inter ou Archivo",
+    "barra grafite segmentada",
+    "índice de prédio azul-noite",
+    "hero centralizado com glow ou gradiente",
+    "grade de cards iguais"
   ],
-  "campo": "azul-petróleo profundo #083F3E na landing e na casca de navegação, marfim quente claro #F4EFE4 no app logado, linhas e cotas em marfim #F2EBD9 e ação contida em laranja queimado #E86A33",
-  "layout": "Forma: planta baixa técnica de 5 cômodos com paredes e cotas marfim na landing, e rail petróleo de 76px com tabela de linhas de cota, selo planta no topo e detalhe inferior no app; Navegação: percorrer cômodos por clique/rolagem na landing e rail petróleo que vira barra inferior com Mais no celular; Anti-padrão: fundo neutro enterprise #F7F8FA, Inter, hero 2 colunas+screenshot, grade de cards iguais, inbox 3 colunas, lista+detalhe como landing, kanban genérico; Campo: petróleo profundo #083F3E com linha marfim #F2EBD9, app em marfim quente #F4EFE4 e acento laranja queimado #E86A33; imobiliária e locação em Svelte 5 + Hono + node:sqlite; animação-assinatura: porta do cômodo ativo gira em arco laranja e a cota/chave assenta de forma reversível, respeitando prefers-reduced-motion"
+  "campo": "branco #FFFFFF com pedra #F5F1EC em planos de apoio; terracota #B75928 como único acento",
+  "layout": "landing como parede de galeria: wordmark MIRTON em Montserrat 300 monumental, fachada emoldurada, quadro de chaves split-flap (Captação, Contrato, Aluguel, Repasse), faixa de bairros com velocidade ligada à rolagem, prova interativa com a regra real, três peças penduradas assimétricas e planos",
+  "movimento": "peças assentam (translateY+opacity, 600-900ms) ao entrar; palheta split-flap por célula (120ms por quadro); faixa de bairros acelera com a velocidade de rolagem (limitada); prefers-reduced-motion deixa tudo estático",
+  "fingerprint": {
+    "layout": "parede de galeria assimétrica 12 colunas com peças emolduradas",
+    "tipografia": "Montserrat 300 monumental + Public Sans tabular",
+    "cor": "branco/pedra com um acento terracota",
+    "forma": "raio 2px, moldura hairline com anel de pedra, marca de canto cortado",
+    "navegacao": "masthead + breadcrumb (sem rail)",
+    "movimento": "peças que assentam + split-flap + faixa por velocidade de rolagem",
+    "diferenca_vs": "Velmia, Vekaro, Habora e Alvra antigo: difere nas 6 de 6 dimensões (nenhum usa parede branca, Montserrat/Public Sans, masthead+breadcrumb, split-flap)"
+  }
 }

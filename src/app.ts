@@ -14,7 +14,9 @@ import { markChargePaid, recordWebhook } from "./payments.js";
 import { accountRoutes } from "./routes-accounts.js";
 import { catalogRoutes } from "./routes-catalog.js";
 import { contractRoutes } from "./routes-contracts.js";
+import { exportRoutes } from "./routes-export.js";
 import { funnelRoutes } from "./routes-funnel.js";
+import { lifecycleRoutes } from "./routes-lifecycle.js";
 import { opsRoutes } from "./routes-ops.js";
 import { payoutRoutes } from "./routes-payouts.js";
 import {
@@ -31,7 +33,7 @@ import {
   verifyStripeSignature,
 } from "./util.js";
 
-const COOKIE = "alvra_session";
+const COOKIE = "mirton_session";
 const authLimiter = new RateLimiter(20, 15 * 60 * 1000);
 
 function startSession(
@@ -53,6 +55,7 @@ function startSession(
   setCookie(c, COOKIE, raw, {
     httpOnly: true,
     sameSite: "Lax",
+    secure: deps.paymentEnv.appUrl.startsWith("https://"),
     path: "/",
     expires,
   });
@@ -83,7 +86,7 @@ export function createApp(deps: AppDeps): App {
     return c.json({ error: "Algo falhou aqui dentro. Tente de novo." }, 500);
   });
 
-  app.get("/api/health", (c) => c.json({ ok: true, app: "alvra" }));
+  app.get("/api/health", (c) => c.json({ ok: true, app: "mirton" }));
 
   app.post("/api/auth/register", async (c: Ctx) => {
     const input = await body<Record<string, unknown>>(c);
@@ -196,8 +199,8 @@ export function createApp(deps: AppDeps): App {
       );
       await deps.mailer.send(
         email,
-        "Alvra — trocar senha",
-        `Oi, ${user.name}. Foi pedida a troca da senha da Alvra. ` +
+        "Mirton — trocar senha",
+        `Oi, ${user.name}. Foi pedida a troca da senha do Mirton. ` +
           `Abra este link em até 1 hora: ${deps.paymentEnv.appUrl}/?reset=${raw}\n` +
           "Se não foi você, ignore este e-mail.",
       );
@@ -328,6 +331,8 @@ export function createApp(deps: AppDeps): App {
   funnelRoutes(app);
   payoutRoutes(app);
   accountRoutes(app);
+  lifecycleRoutes(app);
+  exportRoutes(app);
 
   if (deps.staticDir) {
     const types: Record<string, string> = {
@@ -348,7 +353,7 @@ export function createApp(deps: AppDeps): App {
       }
       const index = join(deps.staticDir as string, "index.html");
       if (existsSync(index)) return c.html(readFileSync(index, "utf8"));
-      return c.text("Alvra", 404);
+      return c.text("Mirton", 404);
     });
   }
   return app;

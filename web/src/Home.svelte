@@ -1,6 +1,7 @@
 <script lang="ts">
   import { post } from "./api";
   import type { Data, Me, Row } from "./types";
+  import { ArrowRight } from "lucide-svelte";
   import { competenceLabel, dateBR, money } from "./ui";
 
   let {
@@ -29,10 +30,59 @@
     go: (section: string) => void;
   } = $props();
   const report = $derived(data.report);
+  const STEPS = $derived([
+    {
+      label: "Cadastrar o proprietário e o inquilino, cada um com foto.",
+      action: "Abrir pessoas",
+      go: "people",
+      done:
+        data.people.some((p) => p.kind === "owner") &&
+        data.people.some((p) => p.kind === "tenant"),
+    },
+    {
+      label: "Cadastrar o imóvel com foto e vincular ao proprietário.",
+      action: "Abrir imóveis",
+      go: "properties",
+      done: data.properties.length > 0,
+    },
+    {
+      label:
+        "Assinar o contrato com índice de reajuste e taxa de administração.",
+      action: "Abrir contratos",
+      go: "contracts",
+      done: data.contracts.length > 0,
+    },
+  ]);
+  const EXPORTS = [
+    { kind: "properties", label: "Imóveis" },
+    { kind: "people", label: "Pessoas" },
+    { kind: "contracts", label: "Contratos" },
+    { kind: "rent-charges", label: "Aluguéis" },
+    { kind: "payouts", label: "Repasses" },
+  ];
 </script>
 
 {#if section === "home" || section === "report"}
   {#if report}
+    {#if section === "home" && data.contracts.length === 0}
+      <section class="panel onboarding" aria-label={t("Primeiros passos")}>
+        <h3>{t("Primeiros passos")}</h3>
+        <ol>
+          {#each STEPS as step, i (step.go)}
+            <li class:done={step.done}>
+              <span class="step-n">{step.done ? "✓" : i + 1}</span>
+              <span>{t(step.label)}</span>
+              <button class="btn-text" onclick={() => go(step.go)}
+                >{t(step.action)}<ArrowRight
+                  size={14}
+                  aria-hidden="true"
+                /></button
+              >
+            </li>
+          {/each}
+        </ol>
+      </section>
+    {/if}
     {#if section === "home"}
       <div class="home-head">
         <p class="muted summary-line">
@@ -47,8 +97,11 @@
           {money(report.rent.expectedCents)}
         </p>
         <span class="spacer"></span>
-        <button class="btn btn-primary" onclick={() => go("properties")}
-          >{t("Ver carteira")}</button
+        <button class="btn-text" onclick={() => go("properties")}
+          >{t("Ver carteira")}<ArrowRight
+            size={14}
+            aria-hidden="true"
+          /></button
         >
       </div>
       {#if report.rent.overdueCount || report.payouts.pendingCents || report.properties.available || report.tickets.open}
@@ -252,6 +305,27 @@
           </div>
         </dl>
       </section>
+      <section class="panel">
+        <h3>{t("Exportar e guardar")}</h3>
+        <p class="muted">
+          {t(
+            "Planilhas em CSV (separador ponto e vírgula, abre direto no Excel) e cópia completa dos dados da imobiliária em JSON.",
+          )}
+        </p>
+        <div class="export-row">
+          {#each EXPORTS as item (item.kind)}
+            <a class="btn-text" href={`/api/export/${item.kind}`} download
+              >{t(item.label)}<ArrowRight size={14} aria-hidden="true" /></a
+            >
+          {/each}
+          <a class="btn-text" href="/api/backup" download
+            >{t("Backup completo")}<ArrowRight
+              size={14}
+              aria-hidden="true"
+            /></a
+          >
+        </div>
+      </section>
     {/if}
   {/if}
 {:else}
@@ -291,7 +365,7 @@
                   class="btn"
                   onclick={() =>
                     openCheckout({
-                      title: `Alvra ${plan.name}`,
+                      title: `Mirton ${plan.name}`,
                       maxCents: plan.priceCents,
                       submit: async (provider, amountCents, installments) =>
                         (
@@ -347,6 +421,42 @@
 {/if}
 
 <style>
+  .onboarding ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+  }
+  .onboarding li {
+    display: grid;
+    grid-template-columns: 28px 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .onboarding li.done {
+    color: var(--muted);
+  }
+  .step-n {
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .done .step-n {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: #fff;
+  }
+  .export-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+  }
   .home-head {
     display: flex;
     align-items: center;
@@ -371,7 +481,7 @@
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
-    border-radius: 999px;
+    border-radius: var(--r);
     padding: 6px 12px;
     min-height: 36px;
     font: inherit;

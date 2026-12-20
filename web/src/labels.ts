@@ -37,6 +37,7 @@ export const CONTRACT_STATUS = opt([
   ["active", "Vigente"],
   ["ended", "Encerrado"],
   ["renewed", "Renovado"],
+  ["cancelled", "Cancelado"],
 ]);
 export const labelOf = (
   options: { value: string; label: string }[],

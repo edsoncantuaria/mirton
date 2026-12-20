@@ -1,5 +1,6 @@
 import { mount } from "svelte";
-import "@fontsource-variable/archivo";
+import "@fontsource-variable/montserrat";
+import "@fontsource-variable/public-sans";
 import App from "./App.svelte";
 import "./styles.css";
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onCta } from "./cta.svelte";
   import { del, post, put } from "./api";
   import { labelOf, opt, statusDot } from "./labels";
   import type { Data, Field, Row } from "./types";
@@ -6,18 +7,26 @@
   import FormModal from "./ui/FormModal.svelte";
 
   let {
+    ctaTick,
     section,
     data,
     t,
     reload,
     notify,
+    confirmAction,
   }: {
+    ctaTick: number;
     section: "inspections" | "tickets";
     data: Data;
     t: (s: string) => string;
     reload: () => Promise<void>;
     notify: (msg: string, error?: boolean) => void;
+    confirmAction: (msg: string, action: () => Promise<void>) => void;
   } = $props();
+  onCta(
+    () => ctaTick,
+    () => (section === "inspections" ? inspectionForm() : ticketForm()),
+  );
 
   let selected = $state<Row | null>(null);
   let form = $state<{
@@ -32,6 +41,47 @@
       label: `${p.code} · ${p.title}`,
     })),
   );
+  const INSPECTION_STATUS = opt([
+    ["scheduled", "Agendada"],
+    ["draft", "Rascunho"],
+    ["done", "Concluída"],
+    ["cancelled", "Cancelada"],
+  ]);
+  async function act(run: () => Promise<unknown>, okMsg: string) {
+    try {
+      await run();
+      notify(okMsg);
+      selected = null;
+      await reload();
+    } catch (err) {
+      notify(
+        err instanceof Error ? err.message : t("Algo falhou aqui dentro."),
+        true,
+      );
+    }
+  }
+  function rescheduleForm(row: Row) {
+    form = {
+      title: t("Remarcar a vistoria"),
+      fields: [
+        { key: "heldOn", label: "Nova data", type: "date", required: true },
+      ],
+      initial: { heldOn: row.heldOn },
+      submit: async (values) => {
+        await post(`/api/inspections/${row.id}/status`, {
+          status: "scheduled",
+          heldOn: values.heldOn,
+        });
+        notify(t("Vistoria remarcada."));
+        selected = null;
+        await reload();
+      },
+    };
+  }
+  const setInspection = (row: Row, status: string, okMsg: string) =>
+    act(() => post(`/api/inspections/${row.id}/status`, { status }), okMsg);
+  const setTicket = (row: Row, status: string, okMsg: string) =>
+    act(() => post(`/api/tickets/${row.id}/status`, { status }), okMsg);
   const INSPECTION_KINDS = opt([
     ["entry", "Entrada"],
     ["exit", "Saída"],
@@ -82,10 +132,7 @@
           key: "status",
           label: "Estado",
           type: "select",
-          options: opt([
-            ["draft", "Rascunho"],
-            ["done", "Concluída"],
-          ]),
+          options: INSPECTION_STATUS,
         },
         { key: "photo", label: "Foto geral", type: "photo" },
         { key: "notes", label: "Observações", type: "textarea" },
@@ -93,7 +140,7 @@
       initial: row ?? {
         propertyId: data.properties[0]?.id ?? "",
         kind: "entry",
-        status: "draft",
+        status: "scheduled",
       },
       submit: async (values) => {
         if (row) await put(`/api/inspections/${row.id}`, values);
@@ -186,9 +233,6 @@
 {#if section === "inspections"}
   <div class="toolbar">
     <span class="spacer"></span>
-    <button class="btn btn-primary" onclick={() => inspectionForm()}
-      >{t("Fazer uma vistoria")}</button
-    >
   </div>
   {#if data.inspections.length === 0}
     <div class="empty">
@@ -231,10 +275,9 @@
               <td class="num">{row.items.length}</td>
               <td
                 ><span class="chip"
-                  ><span class="dot {statusDot(String(row.status))}"
-                  ></span>{row.status === "done"
-                    ? t("Concluída")
-                    : t("Rascunho")}</span
+                  ><span class="dot {statusDot(String(row.status))}"></span>{t(
+                    labelOf(INSPECTION_STATUS, row.status),
+                  )}</span
                 ></td
               >
             </tr>
@@ -310,6 +353,37 @@
           onclick={() => inspectionForm(selected ?? undefined)}
           >{t("Editar")}</button
         >
+        {#if selected.status !== "done" && selected.status !== "cancelled"}
+          <button
+            class="btn"
+            onclick={() => selected && rescheduleForm(selected)}
+            >{t("Remarcar")}</button
+          >
+          <button
+            class="btn"
+            onclick={() =>
+              selected &&
+              setInspection(selected, "done", t("Vistoria concluída."))}
+            >{t("Concluir a vistoria")}</button
+          >
+          <button
+            class="btn"
+            onclick={() =>
+              confirmAction(
+                t(
+                  "Cancelar essa vistoria? Os itens registrados continuam salvos.",
+                ),
+                async () => {
+                  if (selected)
+                    await post(`/api/inspections/${selected.id}/status`, {
+                      status: "cancelled",
+                    });
+                  selected = null;
+                  await reload();
+                },
+              )}>{t("Cancelar a vistoria")}</button
+          >
+        {/if}
         <button
           class="btn btn-primary"
           onclick={() => selected && itemForm(selected)}
@@ -321,9 +395,6 @@
 {:else}
   <div class="toolbar">
     <span class="spacer"></span>
-    <button class="btn btn-primary" onclick={() => ticketForm()}
-      >{t("Abrir um chamado")}</button
-    >
   </div>
   {#if data.tickets.length === 0}
     <div class="empty">
@@ -422,6 +493,35 @@
         <button class="btn" onclick={() => ticketForm(selected ?? undefined)}
           >{t("Editar")}</button
         >
+        {#if selected.status === "open"}
+          <button
+            class="btn"
+            onclick={() =>
+              selected &&
+              setTicket(selected, "in_progress", t("Chamado em andamento."))}
+            >{t("Iniciar o chamado")}</button
+          >
+        {/if}
+        {#if selected.status === "open" || selected.status === "in_progress"}
+          <button
+            class="btn btn-primary"
+            onclick={() =>
+              selected && setTicket(selected, "done", t("Chamado concluído."))}
+            >{t("Concluir o chamado")}</button
+          >
+          <button
+            class="btn"
+            onclick={() =>
+              confirmAction(t("Cancelar esse chamado?"), async () => {
+                if (selected)
+                  await post(`/api/tickets/${selected.id}/status`, {
+                    status: "cancelled",
+                  });
+                selected = null;
+                await reload();
+              })}>{t("Cancelar o chamado")}</button
+          >
+        {/if}
       </div>
     </section>
   {/if}
