@@ -13,6 +13,8 @@ import {
 } from "./context.js";
 import { HttpError, checkPhoto, id, isDate, nowIso, todaySP } from "./util.js";
 
+export const INSPECTION_STATUS = ["scheduled", "draft", "done", "cancelled"];
+
 export function opsRoutes(app: App): void {
   app.get("/api/inspections", (c: Ctx) => {
     const inspections = deps(c).db.all<Record<string, unknown>>(
@@ -59,7 +61,7 @@ export function opsRoutes(app: App): void {
       ]),
       heldOn,
       optionalText(input.inspector, 120),
-      requireChoice(input.status ?? "draft", "o estado", ["draft", "done"]),
+      requireChoice(input.status ?? "draft", "o estado", INSPECTION_STATUS),
       checkPhoto(input.photo),
       optionalText(input.notes, 1000),
       nowIso(),
@@ -86,7 +88,7 @@ export function opsRoutes(app: App): void {
       ]),
       heldOn,
       optionalText(input.inspector, 120),
-      requireChoice(input.status ?? "draft", "o estado", ["draft", "done"]),
+      requireChoice(input.status ?? "draft", "o estado", INSPECTION_STATUS),
       checkPhoto(input.photo),
       optionalText(input.notes, 1000),
       inspectionId,

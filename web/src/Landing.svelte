@@ -1,13 +1,10 @@
 <script lang="ts">
-  import {
-    ArrowRightLeft,
-    Banknote,
-    Building2,
-    ClipboardCheck,
-    FileText,
-    Funnel,
-  } from "lucide-svelte";
-  import { money } from "./ui";
+  import { ArrowRight } from "lucide-svelte";
+  import Gallery from "./landing/Gallery.svelte";
+  import KeyBoard from "./landing/KeyBoard.svelte";
+  import Plans from "./landing/Plans.svelte";
+  import Proof from "./landing/Proof.svelte";
+  import Strip from "./landing/Strip.svelte";
   import LanguagePicker from "./ui/LanguagePicker.svelte";
   import Logo from "./ui/Logo.svelte";
 
@@ -22,237 +19,119 @@
     setLocale: (l: string) => void;
     onEnter: (mode: "login" | "register") => void;
   } = $props();
-
-  const FEATURES = [
-    {
-      icon: Building2,
-      title: "Imóveis e pessoas",
-      text: "Cadastro de imóveis, proprietários e inquilinos, cada um com foto.",
-    },
-    {
-      icon: Funnel,
-      title: "Captação e visita",
-      text: "Interessados, visitas agendadas e propostas ligadas ao imóvel até a assinatura.",
-    },
-    {
-      icon: FileText,
-      title: "Contrato e reajuste",
-      text: "Vigência, garantia e reajuste IGP-M ou IPCA registrado com histórico exato.",
-    },
-    {
-      icon: Banknote,
-      title: "Cobrança de aluguel",
-      text: "Aluguel, condomínio e IPTU cobrados por Pix, Stripe ou Mercado Pago, inclusive parcial.",
-    },
-    {
-      icon: ArrowRightLeft,
-      title: "Repasse ao proprietário",
-      text: "Recebido menos taxa de administração e descontos, quitado na chave Pix do dono.",
-    },
-    {
-      icon: ClipboardCheck,
-      title: "Vistoria e manutenção",
-      text: "Vistoria por cômodo com estado e fotos, e chamados com prioridade e custo.",
-    },
-  ];
-
-  const PLANS = [
-    {
-      name: "Essencial",
-      price: 14900,
-      detail: "Até 25 imóveis e 30 contratos ativos",
-    },
-    {
-      name: "Profissional",
-      price: 34900,
-      detail: "Até 120 imóveis e 150 contratos ativos",
-    },
-    {
-      name: "Carteira",
-      price: 74900,
-      detail: "Até 500 imóveis e 600 contratos ativos",
-    },
-  ];
-
-  const ADMIN_FEE_BP = 1000;
-  const DEMO = [
-    {
-      code: "AP-101",
-      title: "Apartamento 2 quartos",
-      tenant: "Marina Alves",
-      rent: 320000,
-      status: "ok",
-      label: "Pago",
-    },
-    {
-      code: "CS-212",
-      title: "Casa com quintal",
-      tenant: "Rafael Souza",
-      rent: 450000,
-      status: "ok",
-      label: "Pago",
-    },
-    {
-      code: "SL-310",
-      title: "Sala comercial",
-      tenant: "Atelier Norte",
-      rent: 280000,
-      status: "warn",
-      label: "Parcial",
-    },
-    {
-      code: "AP-204",
-      title: "Studio mobiliado",
-      tenant: "Camila Torres",
-      rent: 190000,
-      status: "err",
-      label: "Atrasado",
-    },
-    {
-      code: "AP-305",
-      title: "Apartamento 3 quartos",
-      tenant: "—",
-      rent: 380000,
-      status: "",
-      label: "Disponível",
-    },
-  ];
-  const repasse = (rent: number) =>
-    rent - Math.round((rent * ADMIN_FEE_BP) / 10000);
-
-  function reveal(node: HTMLElement) {
-    if (
-      typeof IntersectionObserver === "undefined" ||
-      matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
-    node.classList.add("pending");
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          node.classList.remove("pending");
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.15 },
-    );
-    observer.observe(node);
-    return { destroy: () => observer.disconnect() };
-  }
 </script>
 
 <div class="landing">
   <header class="top">
-    <Logo size={22} />
+    <Logo size={20} />
+    <nav aria-label={t("Navegação")}>
+      <a href="#percurso">{t("Percurso")}</a>
+      <a href="#prova">{t("Prova")}</a>
+      <a href="#planos">{t("Planos")}</a>
+    </nav>
     <div class="top-actions">
       <LanguagePicker value={locale} label={t("Idioma")} onchange={setLocale} />
-      <button class="btn" onclick={() => onEnter("login")}>
-        {t("Entrar")}
-      </button>
+      <button class="btn" onclick={() => onEnter("login")}>{t("Entrar")}</button
+      >
     </div>
   </header>
 
   <main>
     <section class="hero">
-      <h1>{t("Imobiliária sem planilha.")}</h1>
-      <p class="support">
-        {t("Da captação ao repasse, cada etapa da locação no seu cômodo.")}
-      </p>
-      <button class="btn btn-cta" onclick={() => onEnter("register")}>
-        {t("Abrir carteira de imóveis")}
-      </button>
-    </section>
-
-    <section class="proof" aria-label={t("Dados de demonstração")}>
-      <div class="proof-head">
-        <h2>{t("Carteira")}</h2>
-        <span class="muted">{t("Dados de demonstração")}</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>{t("Imóvel")}</th>
-              <th>{t("Inquilino")}</th>
-              <th class="num">{t("Aluguel")}</th>
-              <th class="num">{t("Repasse")}</th>
-              <th>{t("Estado")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each DEMO as row (row.code)}
-              <tr>
-                <td>{row.code} · {t(row.title)}</td>
-                <td>{row.tenant}</td>
-                <td class="num">{money(row.rent)}</td>
-                <td class="num">
-                  {row.status ? money(repasse(row.rent)) : "—"}
-                </td>
-                <td>
-                  <span class="status"
-                    ><span class="dot {row.status}"></span>{t(row.label)}</span
-                  >
-                </td>
-              </tr>
+      <p class="wordmark" aria-hidden="true">MIRTON</p>
+      <div class="hero-grid">
+        <div class="copy">
+          <h1>{t("Imobiliária sem planilha.")}</h1>
+          <p class="support">
+            {t("Da captação ao repasse, cada etapa da locação no mesmo lugar.")}
+          </p>
+          <div class="cta-row">
+            <button
+              class="btn btn-primary btn-lg"
+              onclick={() => onEnter("register")}
+              >{t("Abrir carteira de imóveis")}</button
+            >
+            <a class="btn-text" href="#prova"
+              >{t("Ver a prova")}<ArrowRight size={14} aria-hidden="true" /></a
+            >
+          </div>
+        </div>
+        <figure class="piece">
+          <svg
+            viewBox="0 0 640 400"
+            preserveAspectRatio="xMidYMid slice"
+            role="img"
+            aria-label={t("Fachada de edifício residencial")}
+          >
+            <rect width="640" height="400" fill="#f5f1ec" />
+            <rect y="352" width="640" height="48" fill="#e3dad0" />
+            <rect
+              x="150"
+              y="48"
+              width="340"
+              height="304"
+              fill="#fff"
+              stroke="#211a16"
+              stroke-width="1.2"
+            />
+            <rect x="150" y="48" width="340" height="22" fill="#211a16" />
+            {#each [0, 1, 2] as row (row)}
+              {#each [0, 1, 2, 3] as col (col)}
+                <rect
+                  x={176 + col * 76}
+                  y={96 + row * 76}
+                  width="44"
+                  height="52"
+                  fill="#e3dad0"
+                  stroke="#211a16"
+                  stroke-width="1"
+                />
+                <line
+                  x1={176 + col * 76}
+                  y1={122 + row * 76}
+                  x2={220 + col * 76}
+                  y2={122 + row * 76}
+                  stroke="#211a16"
+                  stroke-width="0.8"
+                />
+              {/each}
             {/each}
-          </tbody>
-        </table>
+            <rect x="290" y="268" width="60" height="84" fill="#b75928" />
+            <circle cx="338" cy="312" r="2.4" fill="#fff" />
+            <line
+              x1="130"
+              y1="352"
+              x2="510"
+              y2="352"
+              stroke="#211a16"
+              stroke-width="1.2"
+            />
+          </svg>
+          <figcaption>
+            <b>AP-101</b>
+            {t("Apartamento 2 quartos")} · Vila Mariana
+            <span class="muted">{t("Dados de demonstração")}</span>
+          </figcaption>
+        </figure>
       </div>
     </section>
-
-    <section class="features" aria-label={t("Percurso da carteira")}>
-      <h2>{t("Um único fluxo, sem planilhas paralelas.")}</h2>
-      <div class="grid" use:reveal>
-        {#each FEATURES as feature (feature.title)}
-          <article>
-            <feature.icon size={18} strokeWidth={1.75} aria-hidden="true" />
-            <h3>{t(feature.title)}</h3>
-            <p>{t(feature.text)}</p>
-          </article>
-        {/each}
-      </div>
-    </section>
-
-    <section class="plans" aria-label={t("Planos")}>
-      <h2>{t("Planos")}</h2>
-      <p class="support">
-        {t(
-          "Pagar o plano por Pix, Stripe ou Mercado Pago, em até 12 vezes e com pagamento parcial.",
-        )}
-      </p>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>{t("Plano")}</th>
-              <th>{t("Carteira")}</th>
-              <th class="num">{t("Por mês")}</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each PLANS as plan (plan.name)}
-              <tr>
-                <td><strong>{t(plan.name)}</strong></td>
-                <td>{t(plan.detail)}</td>
-                <td class="num">{money(plan.price)}</td>
-                <td class="num">
-                  <button class="btn-link" onclick={() => onEnter("register")}>
-                    {t("Escolher")}
-                  </button>
-                </td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <KeyBoard {t} />
+    <Strip />
+    <Proof {t} />
+    <Gallery {t} />
+    <Plans {t} {onEnter} />
   </main>
 
   <footer>
     <Logo size={18} />
     <span class="muted"
       >{t("Imobiliária e locação, da captação ao repasse.")}</span
+    >
+    <button class="btn-text" onclick={() => onEnter("register")}
+      >{t("Abrir carteira de imóveis")}<ArrowRight
+        size={14}
+        aria-hidden="true"
+      /></button
     >
   </footer>
 </div>
@@ -261,14 +140,37 @@
   .landing {
     min-height: 100vh;
     background: var(--bg);
+    overflow-x: clip;
   }
   .top {
-    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
     align-items: center;
-    justify-content: space-between;
-    padding: 10px 24px;
-    background: var(--surface);
+    gap: 24px;
+    height: 60px;
+    padding: 0 32px;
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
     border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(6px);
+  }
+  .top nav {
+    display: flex;
+    gap: 24px;
+    justify-content: center;
+  }
+  .top nav a {
+    color: var(--muted);
+    text-decoration: none;
+    font-weight: 500;
+    padding: 6px 0;
+    border-bottom: 1px solid transparent;
+  }
+  .top nav a:hover {
+    color: var(--text);
+    border-bottom-color: var(--accent);
   }
   .top-actions {
     display: flex;
@@ -276,107 +178,121 @@
     gap: 8px;
   }
   main {
-    width: min(1040px, 100%);
+    width: min(1280px, 100%);
     margin: 0 auto;
-    padding: 0 24px;
+    padding: 0 32px;
   }
   .hero {
-    padding: 64px 0 40px;
-    max-width: 640px;
+    padding: 36px 0 24px;
   }
-  .hero h1 {
-    font-size: 32px;
-    font-weight: 600;
-    line-height: 1.15;
+  .wordmark {
+    margin: 0 0 8px -0.04em;
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: clamp(64px, 15vw, 214px);
+    line-height: 0.88;
+    letter-spacing: -0.055em;
+    color: var(--text);
+    animation: hang 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 48px;
+    align-items: end;
+    margin-top: 28px;
+  }
+  h1 {
+    font-weight: 500;
+    font-size: clamp(24px, 2.6vw, 34px);
+    line-height: 1.12;
   }
   .support {
     color: var(--muted);
     font-size: 15px;
-    margin: 12px 0 24px;
+    margin: 14px 0 26px;
+    max-width: 38ch;
   }
-  .proof-head {
+  .cta-row {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin-bottom: 8px;
-  }
-  .proof-head h2,
-  .features h2,
-  .plans h2 {
-    font-size: 17px;
-  }
-  .status {
-    display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 14px 22px;
   }
-  .features,
-  .plans {
-    padding-top: 56px;
+  .btn-lg {
+    height: 44px;
+    padding: 0 20px;
   }
-  .plans {
-    padding-bottom: 56px;
+  .piece {
+    margin: 0;
+    animation: hang 900ms 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
-  .plans .support {
-    margin: 4px 0 12px;
+  .piece svg {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    height: auto;
+    border: 1px solid var(--border);
+    box-shadow: 0 0 0 8px var(--surface-alt);
+  }
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin-top: 22px;
     font-size: 13px;
   }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1px;
-    margin-top: 16px;
-    background: var(--border);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    overflow: hidden;
-    transition:
-      opacity 300ms ease,
-      transform 300ms ease;
-  }
-  .grid.pending {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  article {
-    background: var(--surface);
-    padding: 16px;
-  }
-  article :global(svg) {
+  figcaption b {
     color: var(--accent);
   }
-  article h3 {
-    font-size: 13px;
-    margin: 10px 0 4px;
-  }
-  article p {
-    margin: 0;
-    color: var(--muted);
+  @keyframes hang {
+    from {
+      opacity: 0;
+      transform: translateY(22px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
   footer {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px 24px;
     flex-wrap: wrap;
-    padding: 20px 24px;
+    padding: 24px 32px;
     border-top: 1px solid var(--border);
-    background: var(--surface);
+    background: var(--surface-alt);
   }
-  @media (max-width: 760px) {
-    .grid {
-      grid-template-columns: 1fr;
-    }
-    .hero {
-      padding: 40px 0 28px;
-    }
-    .hero h1 {
-      font-size: 26px;
-    }
+  footer .btn-text {
+    margin-left: auto;
+  }
+  @media (max-width: 860px) {
     .top {
-      padding: 10px 14px;
+      grid-template-columns: auto 1fr;
+      padding: 0 14px;
+    }
+    .top nav {
+      display: none;
+    }
+    .top-actions {
+      justify-self: end;
     }
     main {
-      padding: 0 14px;
+      padding: 0 16px;
+    }
+    .hero {
+      padding-top: 32px;
+    }
+    .hero-grid {
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+    footer {
+      padding: 20px 16px;
+    }
+    footer .btn-text {
+      margin-left: 0;
     }
   }
 </style>

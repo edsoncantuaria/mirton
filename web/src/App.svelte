@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { api, post, put } from "./api";
   import Auth from "./Auth.svelte";
   import Catalog from "./Catalog.svelte";
@@ -13,12 +13,11 @@
   import { NAV, type Section } from "./nav";
   import Ops from "./Ops.svelte";
   import BottomBar from "./BottomBar.svelte";
-  import Rail from "./Rail.svelte";
+  import Masthead from "./Masthead.svelte";
   import type { Data, Field, Me, Plan, Report, Row } from "./types";
   import { competenceLabel, currentCompetence, type Locale } from "./ui";
   import FormModal from "./ui/FormModal.svelte";
-  import LanguagePicker from "./ui/LanguagePicker.svelte";
-  import { Ellipsis, Search } from "lucide-svelte";
+  import { ChevronRight } from "lucide-svelte";
 
   let locale = $state<Locale>(
     (localStorage.getItem("mirton-locale") as Locale) || "pt-BR",
@@ -35,8 +34,7 @@
     actionLabel?: string;
     action?: () => void;
   } | null>(null);
-  let accountOpen = $state(false);
-  let globalQuery = $state("");
+  let ctaTick = $state(0);
   let confirmState = $state<{
     msg: string;
     action: () => Promise<void>;
@@ -68,42 +66,28 @@
     toast = { msg, error, actionLabel: action?.label, action: action?.run };
     setTimeout(() => (toast = null), 6000);
   }
-  const globalResults = $derived.by(() => {
-    const q = globalQuery.trim().toLowerCase();
-    if (q.length < 2) return [];
-    const out: { label: string; section: Section }[] = [];
-    for (const row of data.properties) {
-      if (
-        `${row.code} ${row.title} ${row.neighborhood} ${row.city}`
-          .toLowerCase()
-          .includes(q)
-      )
-        out.push({
-          label: `${row.code} · ${row.title}`,
-          section: "properties",
-        });
-    }
-    for (const row of data.people) {
-      if (`${row.name} ${row.email} ${row.phone}`.toLowerCase().includes(q))
-        out.push({ label: String(row.name), section: "people" });
-    }
-    for (const row of data.contracts) {
-      if (
-        `${row.propertyCode ?? ""} ${row.propertyTitle ?? ""} ${row.tenantName ?? ""}`
-          .toLowerCase()
-          .includes(q)
-      )
-        out.push({
-          label: `${row.propertyCode ?? ""} · ${row.tenantName ?? ""}`,
-          section: "contracts",
-        });
-    }
-    return out.slice(0, 8);
-  });
   function setLocale(value: string) {
     locale = value as Locale;
     localStorage.setItem("mirton-locale", value);
   }
+  async function runCta() {
+    if (section === "report") {
+      location.href = "/api/backup";
+      return;
+    }
+    if (section === "home") {
+      section = "properties";
+      await tick();
+    }
+    ctaTick += 1;
+  }
+  const exceptions = $derived(
+    data.report
+      ? data.report.rent.overdueCount +
+          (data.report.payouts.pendingCents ? 1 : 0) +
+          data.report.tickets.open
+      : 0,
+  );
   async function reload() {
     const [
       people,
@@ -249,122 +233,97 @@
   <Landing {t} {locale} {setLocale} onEnter={(mode) => (authMode = mode)} />
 {:else}
   <div class="shell">
-    <Rail bind:section {t} />
-    <div class="main">
-      <header class="head">
-        <div class="head-title">
-          <h1>{t(sectionLabel)}</h1>
-          <span class="muted head-meta"
-            >{me.company.name} · {competenceLabel(competence)}</span
+    <Masthead
+      bind:section
+      {t}
+      {me}
+      {data}
+      {locale}
+      {setLocale}
+      onCta={runCta}
+      onCompany={() => (companyForm = true)}
+      onLogout={logout}
+    />
+    <nav class="crumbs" aria-label={t("Contexto")}>
+      <ol>
+        <li>
+          <button class="crumb" onclick={() => (section = "home")}
+            >{me.company.name}</button
           >
-        </div>
-        <div class="head-actions">
-          <span class="global-search">
-            <Search size={14} aria-hidden="true" />
-            <input
-              class="input"
-              type="search"
-              placeholder={t("Buscar imóvel, pessoa ou contrato")}
-              aria-label={t("Buscar imóvel, pessoa ou contrato")}
-              bind:value={globalQuery}
-            />
-            {#if globalResults.length}
-              <span class="search-pop" role="listbox">
-                {#each globalResults as result (result.label + result.section)}
-                  <button
-                    role="option"
-                    aria-selected="false"
-                    onclick={() => {
-                      section = result.section;
-                      globalQuery = "";
-                    }}>{result.label}</button
-                  >
-                {/each}
-              </span>
-            {/if}
-          </span>
-          <div class="head-right">
-            <div class="locale">
-              <LanguagePicker
-                value={locale}
-                label={t("Idioma")}
-                onchange={setLocale}
-              />
-            </div>
-            <span class="menu-wrap">
-              <button
-                class="btn btn-ghost"
-                aria-haspopup="menu"
-                aria-expanded={accountOpen}
-                aria-label={t("Conta")}
-                onclick={() => (accountOpen = !accountOpen)}
-                ><span class="user">{me.user.name}</span>
-                <Ellipsis size={16} aria-hidden="true" /></button
-              >
-              {#if accountOpen}
-                <span class="menu-pop" role="menu">
-                  <button
-                    role="menuitem"
-                    onclick={() => {
-                      accountOpen = false;
-                      companyForm = true;
-                    }}>{t("Imobiliária")}</button
-                  >
-                  <button
-                    role="menuitem"
-                    onclick={() => {
-                      accountOpen = false;
-                      section = "plan";
-                    }}>{t("Plano")}</button
-                  >
-                  <button role="menuitem" onclick={logout}>{t("Sair")}</button>
-                </span>
-              {/if}
-            </span>
-          </div>
-        </div>
-      </header>
-      <div class="content">
-        {#if section === "home" || section === "report" || section === "plan"}
-          <Home
-            {section}
-            {data}
-            {me}
-            {t}
-            {competence}
-            {openCheckout}
-            go={(next) => (section = next as Section)}
-          />
-        {:else if section === "properties" || section === "people"}
-          <Catalog
-            {section}
-            {data}
-            {t}
-            {reload}
-            {notify}
-            go={(next) => (section = next as Section)}
-            confirmAction={(msg, action) => (confirmState = { msg, action })}
-          />
-        {:else if section === "contracts" || section === "rent"}
-          <Contracts
-            {section}
-            {data}
-            {t}
-            {reload}
-            {notify}
-            {competence}
-            {setCompetence}
-            {openCheckout}
-          />
-        {:else if section === "payouts"}
-          <Payouts {data} {t} {reload} {notify} {competence} {setCompetence} />
-        {:else if section === "inspections" || section === "tickets"}
-          <Ops {section} {data} {t} {reload} {notify} />
-        {:else if section === "funnel"}
-          <Funnel {data} {t} {reload} {notify} />
-        {/if}
-      </div>
-    </div>
+        </li>
+        <li aria-hidden="true"><ChevronRight size={13} /></li>
+        <li><h1 aria-current="page">{t(sectionLabel)}</h1></li>
+        <li aria-hidden="true"><ChevronRight size={13} /></li>
+        <li>
+          <button class="crumb crumb-exc" onclick={() => (section = "home")}>
+            <span class="dot" class:err={exceptions > 0}></span>
+            {exceptions > 0
+              ? `${exceptions} ${t("exceções do dia")}`
+              : t("Sem exceções hoje")}
+          </button>
+        </li>
+      </ol>
+      <span class="crumb-comp muted">{competenceLabel(competence)}</span>
+    </nav>
+    <main class="content">
+      {#if section === "home" || section === "report" || section === "plan"}
+        <Home
+          {section}
+          {data}
+          {me}
+          {t}
+          {competence}
+          {openCheckout}
+          go={(next) => (section = next as Section)}
+        />
+      {:else if section === "properties" || section === "people"}
+        <Catalog
+          {ctaTick}
+          {section}
+          {data}
+          {t}
+          {reload}
+          {notify}
+          go={(next) => (section = next as Section)}
+          confirmAction={(msg, action) => (confirmState = { msg, action })}
+        />
+      {:else if section === "contracts" || section === "rent"}
+        <Contracts
+          {ctaTick}
+          {section}
+          {data}
+          {t}
+          {reload}
+          {notify}
+          {competence}
+          {setCompetence}
+          {openCheckout}
+          confirmAction={(msg, action) => (confirmState = { msg, action })}
+        />
+      {:else if section === "payouts"}
+        <Payouts
+          {ctaTick}
+          {data}
+          {t}
+          {reload}
+          {notify}
+          {competence}
+          {setCompetence}
+        />
+      {:else if section === "inspections" || section === "tickets"}
+        <Ops
+          {ctaTick}
+          {section}
+          {data}
+          {t}
+          {reload}
+          {notify}
+          confirmAction={(msg, action) => (confirmState = { msg, action })}
+        />
+      {:else if section === "funnel"}
+        <Funnel {ctaTick} {data} {t} {reload} {notify} />
+      {/if}
+    </main>
     <BottomBar bind:section {t} />
   </div>
 {/if}
@@ -455,111 +414,63 @@
 
 <style>
   .shell {
-    display: flex;
     min-height: 100vh;
     background: var(--bg);
   }
-  .main {
-    flex: 1;
-    min-width: 0;
-  }
-  .head {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(220px, 420px) minmax(0, 1fr);
-    align-items: center;
-    gap: 12px;
-    padding: 8px 20px;
-    min-height: 52px;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    position: sticky;
-    top: 0;
-    z-index: 25;
-  }
-  .head-title {
+  .crumbs {
     display: flex;
-    align-items: baseline;
-    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 24px;
+    min-height: 46px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-alt);
+  }
+  .crumbs ol {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
     min-width: 0;
   }
-  .head h1 {
-    font-size: 17px;
-    font-weight: 600;
-    line-height: 1.2;
+  .crumbs li {
+    display: flex;
+    align-items: center;
+    color: var(--muted);
+    min-width: 0;
+  }
+  .crumbs h1 {
+    color: var(--text);
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
     white-space: nowrap;
   }
-  .head-meta {
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
+  .crumb {
+    border: 0;
+    background: none;
+    padding: 4px 0;
+    color: var(--muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    max-width: 30ch;
   }
-  .head-actions {
-    display: contents;
-  }
-  .head-right {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-  }
-  .global-search {
-    position: relative;
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .global-search :global(svg) {
-    position: absolute;
-    left: 10px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--muted);
-    pointer-events: none;
-  }
-  .global-search .input {
-    padding-left: 30px;
-  }
-  .search-pop,
-  .menu-pop {
-    position: absolute;
-    right: 0;
-    left: auto;
-    top: calc(100% + 4px);
-    z-index: 60;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    box-shadow: 0 4px 12px rgba(26, 29, 33, 0.1);
-    padding: 4px;
-    min-width: 220px;
-    display: grid;
-  }
-  .search-pop {
-    left: 0;
-  }
-  .search-pop button,
-  .menu-pop button {
-    background: none;
-    border: 0;
-    text-align: left;
-    padding: 8px 10px;
-    border-radius: 4px;
-    font: inherit;
-    min-height: 34px;
+  .crumb:hover {
     color: var(--text);
-    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
-  .search-pop button:hover,
-  .menu-pop button:hover {
-    background: var(--surface-alt);
-  }
-  .menu-wrap {
-    position: relative;
-    display: inline-block;
-  }
-  .menu-wrap .btn {
-    gap: 8px;
+  .crumb-comp {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
   .toast {
     display: flex;
@@ -577,17 +488,10 @@
     white-space: nowrap;
     cursor: pointer;
   }
-  @media (max-width: 720px) {
-    .head {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-    .global-search,
-    .head-meta {
-      display: none;
-    }
-  }
   .content {
-    padding: 16px 20px 28px;
+    padding: 20px 24px 40px;
+    max-width: 1440px;
+    margin: 0 auto;
   }
   .confirm {
     width: min(520px, 100%);
@@ -595,22 +499,20 @@
   .confirm h2 {
     font-size: 15px;
   }
-  @media (max-width: 860px) {
-    .locale,
-    .user {
+  @media (max-width: 720px) {
+    .crumbs {
+      padding: 0 14px;
+      min-height: 42px;
+    }
+    .crumbs li:nth-child(n + 4),
+    .crumb-comp {
       display: none;
     }
-  }
-  @media (max-width: 720px) {
+    .crumbs h1 {
+      font-size: 16px;
+    }
     .content {
       padding: 14px 14px 92px;
-    }
-    .head {
-      padding: 10px 14px;
-    }
-    .head-actions .btn {
-      min-height: 44px;
-      min-width: 44px;
     }
   }
 </style>

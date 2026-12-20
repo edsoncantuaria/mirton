@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onCta } from "./cta.svelte";
   import { post, put } from "./api";
   import { statusDot } from "./labels";
   import type { Data, Field, Row } from "./types";
@@ -7,6 +8,7 @@
   import FormModal from "./ui/FormModal.svelte";
 
   let {
+    ctaTick,
     data,
     t,
     reload,
@@ -14,6 +16,7 @@
     competence,
     setCompetence,
   }: {
+    ctaTick: number;
     data: Data;
     t: (s: string) => string;
     reload: () => Promise<void>;
@@ -21,6 +24,10 @@
     competence: string;
     setCompetence: (c: string) => void;
   } = $props();
+  onCta(
+    () => ctaTick,
+    () => void generatePayouts(),
+  );
 
   let selected = $state<Row | null>(null);
   let form = $state<{
@@ -76,9 +83,6 @@
     )}</span
   >
   <span class="spacer"></span>
-  <button class="btn btn-primary" onclick={generatePayouts}
-    >{t("Gerar os repasses do mês")}</button
-  >
 </div>
 {#if data.payouts.length === 0}
   <div class="empty">

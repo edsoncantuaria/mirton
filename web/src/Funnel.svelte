@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onCta } from "./cta.svelte";
   import { post, put } from "./api";
   import { GUARANTEES, labelOf, opt, statusDot } from "./labels";
   import type { Data, Field, Row } from "./types";
@@ -6,16 +7,22 @@
   import FormModal from "./ui/FormModal.svelte";
 
   let {
+    ctaTick,
     data,
     t,
     reload,
     notify,
   }: {
+    ctaTick: number;
     data: Data;
     t: (s: string) => string;
     reload: () => Promise<void>;
     notify: (msg: string, error?: boolean) => void;
   } = $props();
+  onCta(
+    () => ctaTick,
+    () => leadForm(),
+  );
 
   let selected = $state<Row | null>(null);
   let form = $state<{
@@ -201,9 +208,6 @@
   >
   <button class="btn" onclick={() => proposalForm()}
     >{t("Registrar uma proposta")}</button
-  >
-  <button class="btn btn-primary" onclick={leadForm}
-    >{t("Registrar um interessado")}</button
   >
 </div>
 {#if data.leads.length === 0}

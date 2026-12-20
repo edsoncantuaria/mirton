@@ -57,9 +57,9 @@ function photo(top, bottom, seed = 1) {
         b = 235;
       }
       if (y > h - 46) {
-        r = 96;
-        g = 108;
-        b = 100;
+        r = 104;
+        g = 94;
+        b = 86;
       }
       const i = row + 1 + x * 3;
       raw[i] = Math.round(r);
@@ -81,12 +81,12 @@ function photo(top, bottom, seed = 1) {
   return `data:image/png;base64,${png.toString("base64")}`;
 }
 const PHOTOS = [
-  photo([148, 178, 190], [86, 112, 118], 1),
-  photo([190, 176, 150], [118, 104, 84], 2),
-  photo([150, 164, 196], [92, 104, 132], 3),
-  photo([168, 192, 168], [100, 124, 102], 4),
-  photo([196, 168, 158], [130, 102, 94], 5),
-  photo([158, 182, 204], [96, 118, 140], 6),
+  photo([226, 214, 200], [170, 140, 116], 1),
+  photo([214, 204, 192], [128, 112, 98], 2),
+  photo([232, 220, 206], [183, 120, 84], 3),
+  photo([206, 198, 190], [112, 100, 92], 4),
+  photo([224, 208, 192], [150, 98, 70], 5),
+  photo([218, 210, 200], [138, 124, 110], 6),
 ];
 
 const server = spawn("node", ["dist/main.js"], {
@@ -305,6 +305,14 @@ async function seed() {
       photo: PHOTOS[1],
     });
   }
+  await api("/api/inspections", "POST", {
+    propertyId: properties[4],
+    kind: "entry",
+    heldOn: "2026-12-28",
+    inspector: "Paulo Mendes",
+    status: "scheduled",
+    photo: PHOTOS[4],
+  });
   await api("/api/tickets", "POST", {
     propertyId: properties[0],
     title: "Vazamento no banheiro",
@@ -358,24 +366,133 @@ try {
   await waitHealth();
   await seed();
   const browser = await chromium.launch();
+  const MORE = ["Vistorias", "Manutenção", "Funil", "Relatório", "Plano"];
+  async function navigate(page, nav, width) {
+    if (width > 720) {
+      if (MORE.includes(nav)) {
+        await page.getByRole("button", { name: "Mais" }).first().click();
+        await page.waitForTimeout(250);
+        await page.getByRole("menuitem", { name: nav }).click();
+      } else {
+        await page.getByRole("button", { name: nav }).first().click();
+      }
+    } else if (["Início", "Imóveis", "Contratos"].includes(nav)) {
+      await page.getByRole("button", { name: nav }).last().click();
+    } else {
+      await page.getByRole("button", { name: "Mais" }).last().click();
+      await page.waitForTimeout(250);
+      await page.getByRole("button", { name: nav }).last().click();
+    }
+    await page.waitForTimeout(500);
+  }
+  const scrollTo = async (page, id, extra = 0) => {
+    await page.evaluate(
+      ([target, delta]) => {
+        const el = document.querySelector(target);
+        window.scrollTo(
+          0,
+          el.getBoundingClientRect().top + scrollY - 80 + delta,
+        );
+      },
+      [id, extra],
+    );
+  };
   const shots = [
-    ["landing", 1440, 900, null],
-    ["inicio", 1440, 900, "Início"],
-    ["imoveis", 1440, 900, "Imóveis"],
-    ["contratos", 1440, 900, "Contratos"],
-    ["alugueis", 1440, 900, "Aluguéis"],
-    ["repasses", 1440, 900, "Repasses"],
-    ["vistorias", 1440, 900, "Vistorias"],
-    ["funil", 1440, 900, "Funil"],
-    ["relatorio", 1440, 900, "Relatório"],
-    ["landing", 390, 844, null],
-    ["inicio", 390, 844, "Início"],
-    ["imoveis", 390, 844, "Imóveis"],
-    ["alugueis", 390, 844, "Aluguéis"],
-    ["inicio", 768, 1024, "Início"],
-    ["inicio", 1366, 768, "Início"],
+    ["landing", 1440, 900, null, null],
+    [
+      "landing-quadro",
+      1440,
+      900,
+      null,
+      async (page) => {
+        await scrollTo(page, "#percurso");
+        await page.waitForTimeout(3600);
+      },
+    ],
+    [
+      "landing-prova",
+      1440,
+      900,
+      null,
+      async (page) => {
+        await scrollTo(page, "#prova");
+        await page.getByRole("tab", { name: /Contrato/ }).click();
+        await page.waitForTimeout(900);
+      },
+    ],
+    [
+      "landing-galeria",
+      1440,
+      900,
+      null,
+      async (page) => {
+        await scrollTo(page, ".gallery", -40);
+        await page.waitForTimeout(1200);
+      },
+    ],
+    [
+      "login",
+      1440,
+      900,
+      null,
+      async (page) => {
+        await page.getByRole("button", { name: "Entrar" }).click();
+        await page.waitForTimeout(400);
+      },
+    ],
+    ["inicio", 1440, 900, "Início", null],
+    ["imoveis", 1440, 900, "Imóveis", null],
+    [
+      "contratos",
+      1440,
+      900,
+      "Contratos",
+      async (page) => {
+        await page.locator("tbody tr").first().click();
+        await page.waitForTimeout(500);
+      },
+    ],
+    ["alugueis", 1440, 900, "Aluguéis", null],
+    ["repasses", 1440, 900, "Repasses", null],
+    [
+      "vistorias",
+      1440,
+      900,
+      "Vistorias",
+      async (page) => {
+        await page.locator("tbody tr").first().click();
+        await page.waitForTimeout(500);
+      },
+    ],
+    ["funil", 1440, 900, "Funil", null],
+    ["relatorio", 1440, 900, "Relatório", null],
+    ["landing", 390, 844, null, null],
+    [
+      "landing-prova",
+      390,
+      844,
+      null,
+      async (page) => {
+        await scrollTo(page, "#prova");
+        await page.waitForTimeout(900);
+      },
+    ],
+    [
+      "login",
+      390,
+      844,
+      null,
+      async (page) => {
+        await page.getByRole("button", { name: "Entrar" }).click();
+        await page.waitForTimeout(400);
+      },
+    ],
+    ["inicio", 390, 844, "Início", null],
+    ["imoveis", 390, 844, "Imóveis", null],
+    ["alugueis", 390, 844, "Aluguéis", null],
+    ["inicio", 1024, 768, "Início", null],
   ];
-  for (const [name, width, height, nav] of shots) {
+  for (const [name, width, height, nav, extra] of shots) {
     const context = await browser.newContext({ viewport: { width, height } });
     if (nav) {
       const [pair] = cookie.split("=");
@@ -385,29 +502,9 @@ try {
     }
     const page = await context.newPage();
     await page.goto(BASE);
-    await page.waitForTimeout(700);
-    if (nav && width > 720) {
-      if (
-        ["Vistorias", "Manutenção", "Funil", "Relatório", "Plano"].includes(nav)
-      ) {
-        await page.getByRole("button", { name: "Mais" }).first().click();
-        await page.waitForTimeout(300);
-        await page.getByRole("menuitem", { name: nav }).click();
-      } else {
-        await page.getByRole("button", { name: nav }).first().click();
-      }
-      await page.waitForTimeout(500);
-    } else if (nav && ["Início", "Imóveis", "Aluguéis"].includes(nav)) {
-      const label = nav === "Aluguéis" ? "Contratos" : nav;
-      await page.getByRole("button", { name: label }).last().click();
-      await page.waitForTimeout(500);
-      if (nav === "Aluguéis") {
-        await page.getByRole("button", { name: "Mais" }).click();
-        await page.waitForTimeout(300);
-        await page.getByRole("button", { name: "Aluguéis" }).last().click();
-        await page.waitForTimeout(500);
-      }
-    }
+    await page.waitForTimeout(900);
+    if (nav) await navigate(page, nav, width);
+    if (extra) await extra(page);
     await page.screenshot({ path: `capturas/${name}-${width}.png` });
     process.stdout.write(`capturas/${name}-${width}.png\n`);
     await context.close();

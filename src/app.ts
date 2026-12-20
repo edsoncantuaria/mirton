@@ -14,7 +14,9 @@ import { markChargePaid, recordWebhook } from "./payments.js";
 import { accountRoutes } from "./routes-accounts.js";
 import { catalogRoutes } from "./routes-catalog.js";
 import { contractRoutes } from "./routes-contracts.js";
+import { exportRoutes } from "./routes-export.js";
 import { funnelRoutes } from "./routes-funnel.js";
+import { lifecycleRoutes } from "./routes-lifecycle.js";
 import { opsRoutes } from "./routes-ops.js";
 import { payoutRoutes } from "./routes-payouts.js";
 import {
@@ -53,6 +55,7 @@ function startSession(
   setCookie(c, COOKIE, raw, {
     httpOnly: true,
     sameSite: "Lax",
+    secure: deps.paymentEnv.appUrl.startsWith("https://"),
     path: "/",
     expires,
   });
@@ -328,6 +331,8 @@ export function createApp(deps: AppDeps): App {
   funnelRoutes(app);
   payoutRoutes(app);
   accountRoutes(app);
+  lifecycleRoutes(app);
+  exportRoutes(app);
 
   if (deps.staticDir) {
     const types: Record<string, string> = {

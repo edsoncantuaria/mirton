@@ -120,7 +120,7 @@
     width: 252px;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--r);
     padding: 10px;
   }
   .cal-head {
@@ -135,7 +135,7 @@
     background: var(--surface);
     width: 28px;
     height: 28px;
-    border-radius: 6px;
+    border-radius: var(--r);
     cursor: pointer;
     color: var(--text);
   }
@@ -154,7 +154,7 @@
     border: 0;
     background: none;
     height: 30px;
-    border-radius: 6px;
+    border-radius: var(--r);
     cursor: pointer;
     font: inherit;
     color: var(--text);

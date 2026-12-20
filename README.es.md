@@ -6,23 +6,32 @@ Inmobiliaria sin planillas: inmuebles y personas con foto,
 contratos con reajuste IGP-M/IPCA, cobro de alquiler, repasse al propietario,
 inspección, mantenimiento, embudo de alquiler e informe de cartera.
 
-![Landing plano de la cartera de Mirton](capturas/landing-1440.png)
-![Landing de Mirton en el celular](capturas/landing-390.png)
+![Landing de Mirton](capturas/landing-1440.png)
+![Tablero de llaves split-flap](capturas/landing-quadro-1440.png)
+![Prueba de cartera](capturas/landing-prova-1440.png)
+![Entrar](capturas/login-1440.png)
 ![Inicio de Mirton](capturas/inicio-1440.png)
-![Inmuebles de Mirton](capturas/imoveis-1440.png)
-![Mirton en el celular](capturas/inicio-390.png)
+![Contratos](capturas/contratos-1440.png)
+![Inspecciones](capturas/vistorias-1440.png)
+![Landing en el celular](capturas/landing-390.png)
+![Inicio en el celular](capturas/inicio-390.png)
 
 ## Identidad visual
 
-**Concepto — "El plano de la cartera":** Mirton declaraba originalmente una carcasa neutra enterprise (`#F7F8FA`, Inter, filete teal `#0F766E` fino e ícono de plano), en colisión visual con sistemas vecinos de alquiler. La divergencia se resolvió promoviendo el azul petróleo y el plano arquitectónico a identidad real:
+**Concepto — "La pared de galería":** pared blanca, piezas enmarcadas y un único acento cálido.
 
-- **Paleta:** azul petróleo profundo `#083F3E` en la landing y el rail de navegación, líneas/puertas/cotas en marfil `#F2EBD9`, fondo marfil cálido claro `#F4EFE4` en la aplicación y naranja quemado contenido `#E86A33` (con texto `#051F1E` en contraste AA) para la acción y el estado activo.
-- **Tipografía:** `Archivo Variable` para títulos técnicos, etiquetas de ambiente en mayúsculas espaciadas y cifras tabulares.
-- **Landing y animación-firma:** plano de los 5 ambientes reales del alquiler (Captación/Visita, Contrato, Alquiler, Repasse, Inspección/Mantenimiento), puertas que giran en arco de forma reversible al hacer clic o desplazarse, prueba interactiva con datos de demostración rotulados y composición vertical propia en `390px`.
-- **Aplicación:** rail estrecho petróleo de 76px (y barra inferior móvil) con íconos marfil y activo naranja, sello de plano en la cabecera y tablas con líneas de cota.
+- **Paleta:** tinta `#211A16`, terracota `#B75928` (solo acción primaria, elemento activo y destaque puntual), blanco `#FFFFFF`, piedra clara `#F5F1EC`, línea fina `#E3DAD0`.
+- **Tipografía:** Montserrat Variable (display ligero y monumental) y Public Sans Variable (interfaz, cifras tabulares).
+- **Marca:** `MapPinHouse` (lucide) en cuadrado terracota con esquina cortada; el mismo dibujo en el favicon (`web/public/favicon.svg`).
+- **Navegación:** masthead editorial claro (destinos en texto, búsqueda global, acción primaria contextual, banderas, cuenta) y barra de migas (inmobiliaria / pantalla / excepciones del día). En el celular: masthead compacto y barra inferior con Más.
+- **Landing:** wordmark monumental, fachada enmarcada, tablero de llaves split-flap (Captación, Contrato, Alquiler, Transferencia), franja de barrios que acelera con el scroll, prueba interactiva con las mismas reglas del servidor y tres piezas que se asientan en la pared. Todo queda estático con `prefers-reduced-motion`.
 
 ## Funcionalidades
 
+- **Ciclo del contrato**: firmar, reajustar, **renovar** (nuevo fin y reajuste opcional), **finalizar** o **cancelar** (los cobros futuros sin pago se cancelan y el inmueble vuelve a estar disponible).
+- **Recibo** de cada alquiler con pago (página imprimible) y cancelación de cobro con confirmación.
+- **Inspecciones** programadas, **reprogramadas**, concluidas (exige al menos un ítem) o canceladas; avisos abiertos, iniciados, concluidos o cancelados.
+- **Exportación**: CSV por área (inmuebles, personas, contratos, alquileres, transferencias; separador punto y coma, abre en Excel) y copia JSON completa de la inmobiliaria.
 - **Inmuebles** con fotos, características, condominio, impuesto,
   propietario y control de vacancia.
 - **Propietarios e inquilinos** con foto, documento y clave Pix del repasse.
@@ -42,6 +51,13 @@ inspección, mantenimiento, embudo de alquiler e informe de cartera.
 - **Planes** con límite de inmuebles/contratos (Esencial 25/30, Profesional
   120/150, Cartera 500/600), pagados por Pix, Stripe o Mercado Pago.
 - Interfaz en portugués, inglés y español.
+
+## Producción
+
+- Definir `APP_URL` con la dirección pública `https://`: la cookie de sesión pasa a `Secure`.
+- `MIRTON_DB` debe apuntar a un volumen persistente; copia de seguridad con la exportación JSON o copiando el archivo SQLite.
+- Configurar `PIX_KEY`, SMTP (`SMTP_*`, obligatorio para recuperar contraseña) y, si se desea, las variables de Stripe y Mercado Pago de `.env.example`.
+- El servidor no tiene seed de demostración. `npm run screenshots` llena una base descartable en `/tmp` por la API pública y nunca toca `MIRTON_DB`.
 
 ## Stack
 

@@ -75,7 +75,7 @@
     width: 72px;
     height: 54px;
     object-fit: cover;
-    border-radius: 6px;
+    border-radius: var(--r);
     border: 1px solid var(--border);
     flex: none;
   }

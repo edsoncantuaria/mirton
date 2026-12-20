@@ -1,28 +1,37 @@
 <script lang="ts">
-  import { Building2 } from "lucide-svelte";
+  import { MapPinHouse } from "lucide-svelte";
 
   let { size = 20, word = true }: { size?: number; word?: boolean } = $props();
 </script>
 
 <span class="logo">
-  <Building2 {size} strokeWidth={1.75} aria-hidden="true" />
-  {#if word}<strong>Mirton</strong>{/if}
+  <span class="mark" style="--s: {size + 12}px">
+    <MapPinHouse size={size - 2} strokeWidth={1.75} aria-hidden="true" />
+  </span>
+  {#if word}<strong>MIRTON</strong>{/if}
 </span>
 
 <style>
   .logo {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     color: var(--text);
   }
-  .logo :global(svg) {
-    color: var(--accent);
+  .mark {
+    width: var(--s);
+    height: var(--s);
+    display: grid;
+    place-items: center;
+    background: var(--accent);
+    color: #fff;
+    clip-path: polygon(0 0, 100% 0, 100% 72%, 72% 100%, 0 100%);
     flex: none;
   }
   strong {
-    font-weight: 600;
+    font-family: var(--font-display);
+    font-weight: 500;
     font-size: 15px;
-    letter-spacing: -0.01em;
+    letter-spacing: 0.22em;
   }
 </style>

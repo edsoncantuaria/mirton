@@ -99,7 +99,7 @@
     overflow: auto;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--r);
     padding: 4px;
   }
   .menu button {
@@ -113,7 +113,7 @@
     font: inherit;
     color: var(--text);
     cursor: pointer;
-    border-radius: 4px;
+    border-radius: var(--r);
   }
   .menu button:hover {
     background: var(--surface-alt);

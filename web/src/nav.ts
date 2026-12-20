@@ -40,3 +40,17 @@ export const NAV: { id: Section; label: string; icon: typeof House }[] = [
 
 export const PRIMARY_NAV = NAV.slice(0, 6);
 export const MORE_NAV = NAV.slice(6);
+
+/** CTA primário do masthead por tela (verbo + objeto). */
+export const CTA: Partial<Record<Section, string>> = {
+  home: "Cadastrar um imóvel",
+  properties: "Cadastrar um imóvel",
+  people: "Cadastrar uma pessoa",
+  contracts: "Assinar um contrato",
+  rent: "Gerar os aluguéis do mês",
+  payouts: "Gerar os repasses do mês",
+  inspections: "Fazer uma vistoria",
+  tickets: "Abrir um chamado",
+  funnel: "Registrar um interessado",
+  report: "Baixar o backup",
+};

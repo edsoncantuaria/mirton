@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onCta } from "./cta.svelte";
   import { del, post, put } from "./api";
   import {
     PERSON_KINDS,
@@ -13,6 +14,7 @@
   import Select from "./ui/Select.svelte";
 
   let {
+    ctaTick,
     section,
     data,
     t,
@@ -21,6 +23,7 @@
     go,
     confirmAction,
   }: {
+    ctaTick: number;
     section: "properties" | "people";
     data: Data;
     t: (s: string) => string;
@@ -33,6 +36,10 @@
     go: (section: string) => void;
     confirmAction: (msg: string, action: () => Promise<void>) => void;
   } = $props();
+  onCta(
+    () => ctaTick,
+    () => (section === "properties" ? propertyForm() : personForm()),
+  );
 
   let search = $state("");
   let statusFilter = $state("all");
@@ -162,9 +169,6 @@
       label={t("Estado")}
     />
     <span class="spacer"></span>
-    <button class="btn btn-primary" onclick={() => propertyForm()}
-      >{t("Cadastrar um imóvel")}</button
-    >
   </div>
   {#if properties.length === 0}
     <div class="empty">
@@ -295,9 +299,6 @@
       bind:value={search}
     />
     <span class="spacer"></span>
-    <button class="btn btn-primary" onclick={() => personForm()}
-      >{t("Cadastrar uma pessoa")}</button
-    >
   </div>
   {#if people.length === 0}
     <div class="empty">

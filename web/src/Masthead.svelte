@@ -1,0 +1,389 @@
+<script lang="ts">
+  import { Ellipsis, Plus, Search } from "lucide-svelte";
+  import { CTA, MORE_NAV, PRIMARY_NAV, type Section } from "./nav";
+  import type { Data, Me } from "./types";
+  import LanguagePicker from "./ui/LanguagePicker.svelte";
+  import Logo from "./ui/Logo.svelte";
+
+  let {
+    section = $bindable(),
+    t,
+    me,
+    data,
+    locale,
+    setLocale,
+    onCta,
+    onCompany,
+    onLogout,
+  }: {
+    section: Section;
+    t: (s: string) => string;
+    me: Me;
+    data: Data;
+    locale: string;
+    setLocale: (l: string) => void;
+    onCta: () => void;
+    onCompany: () => void;
+    onLogout: () => void;
+  } = $props();
+
+  let menu = $state<"more" | "account" | null>(null);
+  let query = $state("");
+  let searchOpen = $state(false);
+  const cta = $derived(CTA[section]);
+  const results = $derived.by(() => {
+    const q = query.trim().toLowerCase();
+    if (q.length < 2) return [];
+    const out: { label: string; section: Section }[] = [];
+    for (const row of data.properties)
+      if (
+        `${row.code} ${row.title} ${row.neighborhood} ${row.city}`
+          .toLowerCase()
+          .includes(q)
+      )
+        out.push({
+          label: `${row.code} · ${row.title}`,
+          section: "properties",
+        });
+    for (const row of data.people)
+      if (`${row.name} ${row.email} ${row.phone}`.toLowerCase().includes(q))
+        out.push({ label: String(row.name), section: "people" });
+    for (const row of data.contracts)
+      if (
+        `${row.propertyCode ?? ""} ${row.propertyTitle ?? ""} ${row.tenantName ?? ""}`
+          .toLowerCase()
+          .includes(q)
+      )
+        out.push({
+          label: `${row.propertyCode ?? ""} · ${row.tenantName ?? ""}`,
+          section: "contracts",
+        });
+    return out.slice(0, 8);
+  });
+  function go(next: Section) {
+    section = next;
+    menu = null;
+  }
+  function away(e: MouseEvent) {
+    if (!(e.target as HTMLElement).closest(".pop-root")) menu = null;
+  }
+</script>
+
+<svelte:window
+  onclick={away}
+  onkeydown={(e) => {
+    if (e.key === "Escape") {
+      menu = null;
+      searchOpen = false;
+    }
+  }}
+/>
+
+<header class="masthead">
+  <button class="brand" aria-label="Mirton" onclick={() => go("home")}>
+    <Logo size={20} />
+  </button>
+  <nav class="dest" aria-label={t("Navegação")}>
+    {#each PRIMARY_NAV as item (item.id)}
+      <button
+        class="dest-item"
+        class:active={section === item.id}
+        aria-current={section === item.id ? "page" : undefined}
+        onclick={() => go(item.id)}>{t(item.label)}</button
+      >
+    {/each}
+    <span class="pop-root">
+      <button
+        class="dest-item"
+        class:active={MORE_NAV.some((n) => n.id === section)}
+        aria-haspopup="menu"
+        aria-expanded={menu === "more"}
+        onclick={() => (menu = menu === "more" ? null : "more")}
+        >{t("Mais")}</button
+      >
+      {#if menu === "more"}
+        <span class="pop" role="menu">
+          {#each MORE_NAV as item (item.id)}
+            <button
+              role="menuitem"
+              class:active={section === item.id}
+              onclick={() => go(item.id)}
+            >
+              <item.icon size={15} strokeWidth={1.75} aria-hidden="true" />
+              {t(item.label)}
+            </button>
+          {/each}
+        </span>
+      {/if}
+    </span>
+  </nav>
+  <div class="tools">
+    <button
+      class="icon-btn search-toggle"
+      aria-label={t("Buscar imóvel, pessoa ou contrato")}
+      onclick={() => (searchOpen = !searchOpen)}
+      ><Search size={17} aria-hidden="true" /></button
+    >
+    <span class="global-search" class:open={searchOpen}>
+      <Search size={14} aria-hidden="true" />
+      <input
+        class="input"
+        type="search"
+        placeholder={t("Buscar imóvel, pessoa ou contrato")}
+        aria-label={t("Buscar imóvel, pessoa ou contrato")}
+        bind:value={query}
+      />
+      {#if results.length}
+        <span class="pop pop-left" role="listbox">
+          {#each results as result (result.label + result.section)}
+            <button
+              role="option"
+              aria-selected="false"
+              onclick={() => {
+                section = result.section;
+                query = "";
+                searchOpen = false;
+              }}>{result.label}</button
+            >
+          {/each}
+        </span>
+      {/if}
+    </span>
+    {#if cta}
+      <button class="btn btn-primary cta" onclick={onCta} aria-label={t(cta)}>
+        <Plus size={15} aria-hidden="true" /><span>{t(cta)}</span>
+      </button>
+    {/if}
+    <span class="locale"
+      ><LanguagePicker
+        value={locale}
+        label={t("Idioma")}
+        onchange={setLocale}
+      /></span
+    >
+    <span class="pop-root">
+      <button
+        class="btn btn-ghost acct"
+        aria-haspopup="menu"
+        aria-expanded={menu === "account"}
+        aria-label={t("Conta")}
+        onclick={() => (menu = menu === "account" ? null : "account")}
+        ><span class="user">{me.user.name}</span>
+        <Ellipsis size={16} aria-hidden="true" /></button
+      >
+      {#if menu === "account"}
+        <span class="pop" role="menu">
+          <button
+            role="menuitem"
+            onclick={() => {
+              menu = null;
+              onCompany();
+            }}>{t("Imobiliária")}</button
+          >
+          <button role="menuitem" onclick={() => go("plan")}
+            >{t("Plano")}</button
+          >
+          <button role="menuitem" onclick={onLogout}>{t("Sair")}</button>
+        </span>
+      {/if}
+    </span>
+  </div>
+</header>
+
+<style>
+  .masthead {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 20px;
+    padding: 0 24px;
+    height: 60px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .brand {
+    border: 0;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .dest {
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+  }
+  .dest-item {
+    position: relative;
+    border: 0;
+    background: none;
+    padding: 20px 11px 18px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 140ms ease;
+  }
+  .dest-item::after {
+    content: "";
+    position: absolute;
+    left: 11px;
+    right: 11px;
+    bottom: 0;
+    height: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .dest-item:hover {
+    color: var(--text);
+  }
+  .dest-item.active {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .dest-item.active::after {
+    transform: scaleX(1);
+  }
+  .pop-root {
+    position: relative;
+    display: inline-block;
+  }
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .global-search {
+    position: relative;
+    width: clamp(170px, 19vw, 290px);
+  }
+  .global-search :global(svg) {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .global-search .input {
+    padding-left: 30px;
+  }
+  .search-toggle {
+    display: none;
+  }
+  .cta {
+    gap: 6px;
+  }
+  .acct {
+    gap: 8px;
+  }
+  .pop {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 60;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    box-shadow: 0 6px 18px rgba(33, 26, 22, 0.12);
+    padding: 4px;
+    min-width: 200px;
+    display: grid;
+  }
+  .pop-left {
+    left: 0;
+    right: auto;
+    min-width: 260px;
+  }
+  .dest .pop {
+    left: 0;
+    right: auto;
+    top: calc(100% - 6px);
+  }
+  .pop button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: none;
+    border: 0;
+    text-align: left;
+    padding: 8px 10px;
+    border-radius: var(--r);
+    min-height: 34px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .pop button:hover,
+  .pop button.active {
+    background: var(--surface-alt);
+  }
+  .pop button.active {
+    font-weight: 600;
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  @media (max-width: 1180px) {
+    .cta span {
+      display: none;
+    }
+    .cta {
+      width: 34px;
+      padding: 0;
+    }
+    .user {
+      display: none;
+    }
+  }
+  @media (max-width: 960px) {
+    .locale {
+      display: none;
+    }
+  }
+  @media (max-width: 720px) {
+    .masthead {
+      grid-template-columns: auto 1fr;
+      padding: 0 12px;
+      gap: 8px;
+      height: 54px;
+    }
+    .dest {
+      display: none;
+    }
+    .tools {
+      justify-self: end;
+      gap: 6px;
+    }
+    .locale {
+      display: block;
+    }
+    .search-toggle {
+      display: inline-grid;
+      min-width: 44px;
+      min-height: 44px;
+    }
+    .global-search {
+      display: none;
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      top: 58px;
+      width: auto;
+      z-index: 50;
+    }
+    .global-search.open {
+      display: block;
+    }
+    .cta,
+    .acct {
+      min-height: 44px;
+      min-width: 44px;
+    }
+    .brand :global(strong) {
+      display: none;
+    }
+  }
+</style>

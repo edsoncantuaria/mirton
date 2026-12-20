@@ -73,3 +73,8 @@ export function initials(name: string | number | null | undefined): string {
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
 }
+/** Mesma data um ano depois (YYYY-MM-DD), sem depender de Date mutável. */
+export function plusYear(iso: string): string {
+  const [y, m, d] = iso.split("-");
+  return `${Number(y) + 1}-${m}-${d}`;
+}

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New visual identity ("gallery wall"): Montserrat + Public Sans, terracotta accent, masthead with breadcrumb, new landing (split-flap key board, scroll-velocity strip, interactive proof), new sign-in, MapPinHouse mark and favicon.
+- Lease renewal, end and cancellation; inspections scheduled/rescheduled/cancelled; ticket status actions; rent receipt; CSV exports and JSON backup; guided empty state; `Secure` session cookie when `APP_URL` is https.
+
 ## 1.0.0 — 2026-12-13
 
 - Real estate portfolio: properties, owners and tenants with photos, features and vacancy tracking.
