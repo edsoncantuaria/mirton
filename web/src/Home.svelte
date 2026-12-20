@@ -291,7 +291,7 @@
                   class="btn"
                   onclick={() =>
                     openCheckout({
-                      title: `Alvra ${plan.name}`,
+                      title: `Mirton ${plan.name}`,
                       maxCents: plan.priceCents,
                       submit: async (provider, amountCents, installments) =>
                         (
@@ -371,7 +371,7 @@
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
-    border-radius: 999px;
+    border-radius: 6px;
     padding: 6px 12px;
     min-height: 36px;
     font: inherit;

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { MorphIcon } from "morphicons/svelte";
+  import { ChevronDown } from "lucide-svelte";
   interface Option {
     value: string;
     label: string;
@@ -37,13 +37,9 @@
     onblur={() => setTimeout(() => (open = false), 150)}
   >
     <span>{current}</span>
-    <MorphIcon
-      icon={open ? "M5 15l7-7 7 7" : "M5 9l7 7 7-7"}
-      size={12}
-      strokeWidth={3}
-      reducedMotion="user"
-      aria-hidden="true"
-    />
+    <span class="chev" class:open aria-hidden="true">
+      <ChevronDown size={14} />
+    </span>
   </button>
   {#if open}
     <div class="menu" role="listbox">
@@ -79,7 +75,16 @@
     text-align: left;
     cursor: pointer;
   }
-  .select-btn span {
+  .chev {
+    display: grid;
+    flex: none;
+    color: var(--muted);
+    transition: transform 140ms ease;
+  }
+  .chev.open {
+    transform: rotate(180deg);
+  }
+  .select-btn span:first-child {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -111,7 +116,7 @@
     border-radius: 4px;
   }
   .menu button:hover {
-    background: var(--bg);
+    background: var(--surface-alt);
   }
   .menu button.active {
     border-left-color: var(--accent);

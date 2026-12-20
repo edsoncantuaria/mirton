@@ -5,7 +5,7 @@ import { chromium } from "@playwright/test";
 
 const PORT = 4187;
 const BASE = `http://127.0.0.1:${PORT}`;
-const DB = "/tmp/alvra-shots.db";
+const DB = "/tmp/mirton-shots.db";
 for (const suffix of ["", "-wal", "-shm"]) rmSync(DB + suffix, { force: true });
 mkdirSync("capturas", { recursive: true });
 
@@ -94,7 +94,7 @@ const server = spawn("node", ["dist/main.js"], {
     ...process.env,
     PORT: String(PORT),
     APP_URL: BASE,
-    ALVRA_DB: DB,
+    MIRTON_DB: DB,
     PIX_KEY: "imobiliaria@exemplo.com.br",
   },
   stdio: "inherit",

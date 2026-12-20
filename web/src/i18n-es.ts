@@ -473,4 +473,13 @@ export const ES: Record<string, string> = {
     "Cada ambiente entrega el dato listo al siguiente en la misma cartera.",
   "Quadro de capacidade": "Cuadro de capacidad",
   Projeto: "Proyecto",
+  "Imóveis e pessoas": "Inmuebles y personas",
+  "Cadastro de imóveis, proprietários e inquilinos, cada um com foto.":
+    "Inmuebles, propietarios e inquilinos, cada uno con foto.",
+  "Apartamento 2 quartos": "Departamento 2 dormitorios",
+  "Casa com quintal": "Casa con patio",
+  "Sala comercial": "Oficina comercial",
+  "Studio mobiliado": "Estudio amueblado",
+  Atrasado: "Atrasado",
+  "Apartamento 3 quartos": "Departamento 3 dormitorios",
 };

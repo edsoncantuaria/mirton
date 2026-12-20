@@ -18,10 +18,10 @@
   import { competenceLabel, currentCompetence, type Locale } from "./ui";
   import FormModal from "./ui/FormModal.svelte";
   import LanguagePicker from "./ui/LanguagePicker.svelte";
-  import Logo from "./ui/Logo.svelte";
+  import { Ellipsis, Search } from "lucide-svelte";
 
   let locale = $state<Locale>(
-    (localStorage.getItem("alvra-locale") as Locale) || "pt-BR",
+    (localStorage.getItem("mirton-locale") as Locale) || "pt-BR",
   );
   const t = $derived(tFor(locale));
   let me = $state<Me | null>(null);
@@ -102,7 +102,7 @@
   });
   function setLocale(value: string) {
     locale = value as Locale;
-    localStorage.setItem("alvra-locale", value);
+    localStorage.setItem("mirton-locale", value);
   }
   async function reload() {
     const [
@@ -253,21 +253,14 @@
     <div class="main">
       <header class="head">
         <div class="head-title">
-          <span class="plan-seal" aria-hidden="true">
-            <Logo size={20} variant="dark" />
-          </span>
-          <div class="head-stack">
-            <div class="head-row">
-              <h1>{t(sectionLabel)}</h1>
-              <span class="seal-tag">{t("Planta")} · ALVRA</span>
-            </div>
-            <span class="muted head-meta"
-              >{me.company.name} · {competenceLabel(competence)}</span
-            >
-          </div>
+          <h1>{t(sectionLabel)}</h1>
+          <span class="muted head-meta"
+            >{me.company.name} · {competenceLabel(competence)}</span
+          >
         </div>
         <div class="head-actions">
           <span class="global-search">
+            <Search size={14} aria-hidden="true" />
             <input
               class="input"
               type="search"
@@ -290,42 +283,45 @@
               </span>
             {/if}
           </span>
-          <div class="locale">
-            <LanguagePicker
-              value={locale}
-              label={t("Idioma")}
-              onchange={setLocale}
-            />
+          <div class="head-right">
+            <div class="locale">
+              <LanguagePicker
+                value={locale}
+                label={t("Idioma")}
+                onchange={setLocale}
+              />
+            </div>
+            <span class="menu-wrap">
+              <button
+                class="btn btn-ghost"
+                aria-haspopup="menu"
+                aria-expanded={accountOpen}
+                aria-label={t("Conta")}
+                onclick={() => (accountOpen = !accountOpen)}
+                ><span class="user">{me.user.name}</span>
+                <Ellipsis size={16} aria-hidden="true" /></button
+              >
+              {#if accountOpen}
+                <span class="menu-pop" role="menu">
+                  <button
+                    role="menuitem"
+                    onclick={() => {
+                      accountOpen = false;
+                      companyForm = true;
+                    }}>{t("Imobiliária")}</button
+                  >
+                  <button
+                    role="menuitem"
+                    onclick={() => {
+                      accountOpen = false;
+                      section = "plan";
+                    }}>{t("Plano")}</button
+                  >
+                  <button role="menuitem" onclick={logout}>{t("Sair")}</button>
+                </span>
+              {/if}
+            </span>
           </div>
-          <span class="menu-wrap">
-            <button
-              class="btn btn-ghost"
-              aria-haspopup="menu"
-              aria-expanded={accountOpen}
-              aria-label={t("Conta")}
-              onclick={() => (accountOpen = !accountOpen)}
-              ><span class="user">{me.user.name}</span> …</button
-            >
-            {#if accountOpen}
-              <span class="menu-pop" role="menu">
-                <button
-                  role="menuitem"
-                  onclick={() => {
-                    accountOpen = false;
-                    companyForm = true;
-                  }}>{t("Imobiliária")}</button
-                >
-                <button
-                  role="menuitem"
-                  onclick={() => {
-                    accountOpen = false;
-                    section = "plan";
-                  }}>{t("Plano")}</button
-                >
-                <button role="menuitem" onclick={logout}>{t("Sair")}</button>
-              </span>
-            {/if}
-          </span>
         </div>
       </header>
       <div class="content">
@@ -468,65 +464,31 @@
     min-width: 0;
   }
   .head {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 420px) minmax(0, 1fr);
     align-items: center;
-    justify-content: space-between;
     gap: 12px;
-    padding: 12px 20px;
+    padding: 8px 20px;
+    min-height: 52px;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
-    box-shadow: inset 0 -2px 0 rgba(8, 63, 62, 0.06);
     position: sticky;
     top: 0;
     z-index: 25;
   }
   .head-title {
     display: flex;
-    align-items: center;
-    gap: 11px;
+    align-items: baseline;
+    gap: 10px;
     min-width: 0;
-  }
-  .plan-seal {
-    width: 34px;
-    height: 34px;
-    border-radius: 4px;
-    background: var(--petrol);
-    border: 1px solid var(--petrol-deep);
-    display: grid;
-    place-items: center;
-    flex: none;
-  }
-  .head-stack {
-    min-width: 0;
-  }
-  .head-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
   }
   .head h1 {
-    font-size: 18px;
-    font-weight: 800;
-    color: var(--petrol);
-    line-height: 1.15;
-  }
-  .seal-tag {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px 6px;
-    border: 1px solid var(--border);
-    border-left: 2px solid var(--orange);
-    border-radius: 2px;
-    background: var(--surface-alt);
-    color: var(--petrol);
-    font-size: 9.5px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.2;
     white-space: nowrap;
   }
   .head-meta {
-    display: block;
     font-size: 12px;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -534,32 +496,47 @@
     text-overflow: ellipsis;
   }
   .head-actions {
+    display: contents;
+  }
+  .head-right {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 8px;
-    flex: none;
-  }
-  .locale {
-    width: auto;
   }
   .global-search {
     position: relative;
-    width: min(290px, 38vw);
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .global-search :global(svg) {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .global-search .input {
+    padding-left: 30px;
   }
   .search-pop,
   .menu-pop {
     position: absolute;
     right: 0;
+    left: auto;
     top: calc(100% + 4px);
     z-index: 60;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-top: 2px solid var(--petrol);
-    border-radius: 4px;
-    box-shadow: 0 10px 26px rgba(5, 40, 39, 0.18);
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(26, 29, 33, 0.1);
     padding: 4px;
     min-width: 220px;
     display: grid;
+  }
+  .search-pop {
+    left: 0;
   }
   .search-pop button,
   .menu-pop button {
@@ -567,9 +544,9 @@
     border: 0;
     text-align: left;
     padding: 8px 10px;
-    border-radius: 3px;
+    border-radius: 4px;
     font: inherit;
-    min-height: 36px;
+    min-height: 34px;
     color: var(--text);
     cursor: pointer;
   }
@@ -581,6 +558,9 @@
     position: relative;
     display: inline-block;
   }
+  .menu-wrap .btn {
+    gap: 8px;
+  }
   .toast {
     display: flex;
     align-items: center;
@@ -590,16 +570,19 @@
     background: none;
     border: 0;
     font: inherit;
-    font-weight: 700;
+    font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 3px;
-    color: var(--orange-soft);
+    color: #fff;
     white-space: nowrap;
     cursor: pointer;
   }
   @media (max-width: 720px) {
+    .head {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
     .global-search,
-    .seal-tag {
+    .head-meta {
       display: none;
     }
   }
@@ -610,7 +593,7 @@
     width: min(520px, 100%);
   }
   .confirm h2 {
-    font-size: 16px;
+    font-size: 15px;
   }
   @media (max-width: 860px) {
     .locale,

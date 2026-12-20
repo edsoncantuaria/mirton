@@ -39,7 +39,7 @@ export function accountRoutes(app: App): void {
         companyName: session(c).companyName,
         purpose: "plan",
         refId: plan.id,
-        title: `Alvra ${plan.name} — imobiliária`,
+        title: `Mirton ${plan.name} — imobiliária`,
         provider: optionalText(input.provider, 30),
         amountCents: requireInt(
           input.amountCents ?? plan.priceCents,

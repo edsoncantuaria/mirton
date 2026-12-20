@@ -470,4 +470,13 @@ export const EN: Record<string, string> = {
     "Each room hands ready data to the next within the same portfolio.",
   "Quadro de capacidade": "Capacity schedule",
   Projeto: "Project",
+  "Imóveis e pessoas": "Properties and people",
+  "Cadastro de imóveis, proprietários e inquilinos, cada um com foto.":
+    "Properties, owners and tenants, each with a photo.",
+  "Apartamento 2 quartos": "2-bedroom apartment",
+  "Casa com quintal": "House with backyard",
+  "Sala comercial": "Commercial office",
+  "Studio mobiliado": "Furnished studio",
+  Atrasado: "Overdue",
+  "Apartamento 3 quartos": "3-bedroom apartment",
 };

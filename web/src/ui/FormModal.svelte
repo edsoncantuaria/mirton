@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { X } from "lucide-svelte";
   import type { Field } from "../types";
   import { moneyInput, parseMoney } from "../ui";
   import DateField from "./DateField.svelte";
@@ -86,7 +87,7 @@
         type="button"
         class="icon-btn"
         aria-label={t("Fechar")}
-        onclick={onclose}>×</button
+        onclick={onclose}><X size={16} aria-hidden="true" /></button
       >
     </div>
     <form onsubmit={submit}>

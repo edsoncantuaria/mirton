@@ -1,6 +1,7 @@
 <script lang="ts">
   import { post } from "./api";
   import type { Me } from "./types";
+  import { ArrowLeft } from "lucide-svelte";
   import Logo from "./ui/Logo.svelte";
 
   let {
@@ -70,13 +71,12 @@
 </script>
 
 <div class="auth">
-  <button class="back-btn" onclick={onBack}>← {t("Voltar")}</button>
+  <button class="back-btn" onclick={onBack}
+    ><ArrowLeft size={14} aria-hidden="true" />{t("Voltar")}</button
+  >
   <form class="card" onsubmit={submit}>
     <div class="card-top">
-      <div class="brand">
-        <Logo size={26} variant="light" /><strong>ALVRA</strong>
-      </div>
-      <span class="sheet-ref">{t("Planta da carteira")}</span>
+      <Logo size={22} />
     </div>
     <h1>{t(titles[current])}</h1>
     {#if current === "register"}
@@ -168,68 +168,45 @@
     justify-items: center;
     align-items: start;
     padding: 32px 16px 48px;
-    background-color: var(--petrol);
-    background-image:
-      linear-gradient(rgba(242, 235, 217, 0.06) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(242, 235, 217, 0.06) 1px, transparent 1px);
-    background-size: 32px 32px;
+    background: var(--bg);
   }
   .back-btn {
     justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     margin-bottom: 18px;
-    min-height: 40px;
+    min-height: 36px;
     padding: 6px 10px;
-    border: 1px solid rgba(242, 235, 217, 0.28);
-    border-radius: 4px;
-    background: rgba(5, 40, 39, 0.5);
-    color: var(--ivory);
-    font-weight: 600;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 500;
     cursor: pointer;
   }
   .back-btn:hover {
-    border-color: var(--ivory);
+    background: var(--surface-alt);
   }
   .card {
-    width: min(416px, 100%);
+    width: min(400px, 100%);
     background: var(--surface);
     border: 1px solid var(--border);
-    border-top: 3px solid var(--orange);
-    border-radius: 4px;
+    border-radius: 6px;
     padding: 24px;
     display: grid;
     gap: 14px;
-    box-shadow: 0 24px 48px rgba(4, 24, 23, 0.42);
   }
   .card-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding-bottom: 10px;
+    padding-bottom: 12px;
     border-bottom: 1px solid var(--border);
   }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 16px;
-    letter-spacing: 0.06em;
-    color: var(--petrol);
-  }
-  .sheet-ref {
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
   h1 {
-    font-size: 20px;
-    color: var(--petrol);
+    font-size: 17px;
   }
   .submit {
     justify-content: center;
-    height: 40px;
+    height: 38px;
   }
   .links {
     display: flex;

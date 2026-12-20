@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Ellipsis, X } from "lucide-svelte";
   import { NAV, type Section } from "./nav";
 
   let {
@@ -14,20 +15,7 @@
       class:active={section === item.id}
       onclick={() => (section = item.id)}
     >
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        aria-hidden="true"
-        ><path
-          d={item.icon}
-          stroke="currentColor"
-          stroke-width="1.65"
-          stroke-linejoin="round"
-          stroke-linecap="round"
-        /></svg
-      >
+      <item.icon size={18} strokeWidth={1.75} aria-hidden="true" />
       <span>{t(item.label)}</span>
     </button>
   {/each}
@@ -35,19 +23,7 @@
     class:active={NAV.slice(4).some((n) => n.id === section)}
     onclick={() => (moreOpen = true)}
   >
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-      ><circle cx="5" cy="12" r="1.6" fill="currentColor" /><circle
-        cx="12"
-        cy="12"
-        r="1.6"
-        fill="currentColor"
-      /><circle cx="19" cy="12" r="1.6" fill="currentColor" /></svg
-    >
+    <Ellipsis size={18} strokeWidth={1.75} aria-hidden="true" />
     <span>{t("Mais")}</span>
   </button>
 </nav>
@@ -66,7 +42,8 @@
         <button
           class="icon-btn"
           aria-label={t("Fechar")}
-          onclick={() => (moreOpen = false)}>×</button
+          onclick={() => (moreOpen = false)}
+          ><X size={16} aria-hidden="true" /></button
         >
       </div>
       <div class="more-grid">
@@ -76,8 +53,11 @@
             onclick={() => {
               section = item.id;
               moreOpen = false;
-            }}>{t(item.label)}</button
+            }}
           >
+            <item.icon size={16} strokeWidth={1.75} aria-hidden="true" />
+            {t(item.label)}
+          </button>
         {/each}
       </div>
     </div>
@@ -95,6 +75,7 @@
   }
   .more-grid .btn {
     justify-content: center;
+    gap: 8px;
     min-height: 44px;
   }
   @media (max-width: 720px) {
@@ -105,8 +86,8 @@
       left: 0;
       right: 0;
       bottom: 0;
-      background: var(--petrol);
-      border-top: 1px solid var(--petrol-deep);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
       z-index: 40;
       padding-bottom: env(safe-area-inset-bottom);
     }
@@ -120,20 +101,16 @@
       border: 0;
       border-top: 3px solid transparent;
       background: none;
-      color: var(--ivory);
+      color: var(--muted);
       font-size: 10px;
       font-weight: 500;
       cursor: pointer;
       min-height: 54px;
     }
     .bottom-bar button.active {
-      color: var(--orange-soft);
-      border-top-color: var(--orange);
-      background: rgba(232, 106, 51, 0.14);
-      font-weight: 700;
-    }
-    .bottom-bar button.active svg {
-      color: var(--orange);
+      color: var(--text);
+      border-top-color: var(--accent);
+      background: var(--surface-alt);
     }
   }
 </style>

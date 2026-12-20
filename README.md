@@ -1,4 +1,4 @@
-# Alvra — real estate agency and leasing
+# Mirton — real estate agency and leasing
 
 [Português](README.pt-BR.md) · [Español](README.es.md)
 
@@ -8,15 +8,15 @@ inspections, maintenance, leasing funnel and portfolio report.
 
 The home opens with exceptions only and one portfolio call to action; navigation has six primary sections plus More, global search in the header, account in a menu and actionable toasts.
 
-![Alvra floor plan landing](capturas/landing-1440.png)
-![Alvra landing mobile](capturas/landing-390.png)
-![Alvra home](capturas/inicio-1440.png)
-![Alvra properties](capturas/imoveis-1440.png)
-![Alvra mobile](capturas/inicio-390.png)
+![Mirton floor plan landing](capturas/landing-1440.png)
+![Mirton landing mobile](capturas/landing-390.png)
+![Mirton home](capturas/inicio-1440.png)
+![Mirton properties](capturas/imoveis-1440.png)
+![Mirton mobile](capturas/inicio-390.png)
 
 ## Visual identity
 
-**Concept — "The portfolio floor plan":** Alvra originally declared a neutral enterprise surface (`#F7F8FA`, Inter, thin `#0F766E` accent filet, small floor-plan icon), which made it visually indistinguishable from adjacent leasing tools. To resolve that divergence, the petrol-teal field and the floor plan were promoted to the product's actual spatial architecture:
+**Concept — "The portfolio floor plan":** Mirton originally declared a neutral enterprise surface (`#F7F8FA`, Inter, thin `#0F766E` accent filet, small floor-plan icon), which made it visually indistinguishable from adjacent leasing tools. To resolve that divergence, the petrol-teal field and the floor plan were promoted to the product's actual spatial architecture:
 
 - **Palette:** deep petrol `#083F3E` dominant blueprint field and navigation rail, warm ivory `#F2EBD9` drafting lines and icons, warm ivory canvas `#F4EFE4` with vellum `#FBF8F1` surfaces in the logged-in app, and contained burnt orange `#E86A33` (paired with `#051F1E` AA ink on CTAs) for active doors, rail indicators, and primary actions.
 - **Typography:** `Archivo Variable` for architectural headings, spaced uppercase room/column labels, and tabular figures.
@@ -61,7 +61,7 @@ PIX_KEY=agency@example.com npm start   # http://localhost:4173
 Configuration is by environment variables only (see `.env.example`):
 `PIX_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
 `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`, `SMTP_HOST`,
-`SMTP_FROM`, `APP_URL`, `ALVRA_DB`. Without a configured provider, charging
+`SMTP_FROM`, `APP_URL`, `MIRTON_DB`. Without a configured provider, charging
 returns a clear error — there is no demo mode. Password recovery sends a
 real email through SMTP.
 
@@ -77,6 +77,6 @@ npm run screenshots
 ## Deploy
 
 Build, set the environment variables above, run `node dist/main.js` behind
-your reverse proxy with a persistent volume for `ALVRA_DB`. Point Stripe and
+your reverse proxy with a persistent volume for `MIRTON_DB`. Point Stripe and
 Mercado Pago webhooks to `/api/webhooks/stripe` and
 `/api/webhooks/mercadopago`; signatures are verified.

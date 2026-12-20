@@ -1,4 +1,4 @@
-# Alvra — diferenciação visual (13/12/2026)
+# Mirton — diferenciação visual (13/12/2026)
 
 Conceito: a planta da carteira — a landing é uma planta baixa técnica em campo
 azul-petróleo profundo #083F3E, paredes/portas/cotas em marfim #F2EBD9, ação

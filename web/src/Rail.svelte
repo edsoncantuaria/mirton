@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Ellipsis } from "lucide-svelte";
   import { MORE_NAV, PRIMARY_NAV, type Section } from "./nav";
   import Logo from "./ui/Logo.svelte";
 
@@ -10,9 +11,8 @@
 </script>
 
 <nav class="rail" aria-label={t("Navegação")}>
-  <div class="rail-logo">
-    <Logo size={28} variant="dark" />
-    <span class="rail-code" aria-hidden="true">ALVRA</span>
+  <div class="rail-logo" title="Mirton">
+    <Logo size={22} word={false} />
   </div>
   {#each PRIMARY_NAV as item (item.id)}
     <button
@@ -20,22 +20,7 @@
       class:active={section === item.id}
       onclick={() => (section = item.id)}
     >
-      <span class="rail-bar" aria-hidden="true"></span>
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        aria-hidden="true"
-      >
-        <path
-          d={item.icon}
-          stroke="currentColor"
-          stroke-width="1.65"
-          stroke-linejoin="round"
-          stroke-linecap="round"
-        />
-      </svg>
+      <item.icon size={18} strokeWidth={1.75} aria-hidden="true" />
       <span>{t(item.label)}</span>
     </button>
   {/each}
@@ -47,15 +32,7 @@
       aria-expanded={moreOpen}
       onclick={() => (moreOpen = !moreOpen)}
     >
-      <span class="rail-bar" aria-hidden="true"></span>
-      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"
-        ><circle cx="5" cy="12" r="1.6" fill="currentColor" /><circle
-          cx="12"
-          cy="12"
-          r="1.6"
-          fill="currentColor"
-        /><circle cx="19" cy="12" r="1.6" fill="currentColor" /></svg
-      >
+      <Ellipsis size={18} strokeWidth={1.75} aria-hidden="true" />
       <span>{t("Mais")}</span>
     </button>
     {#if moreOpen}
@@ -67,8 +44,11 @@
             onclick={() => {
               section = item.id;
               moreOpen = false;
-            }}>{t(item.label)}</button
+            }}
           >
+            <item.icon size={16} strokeWidth={1.75} aria-hidden="true" />
+            {t(item.label)}
+          </button>
         {/each}
       </span>
     {/if}
@@ -77,14 +57,14 @@
 
 <style>
   .rail {
-    width: 76px;
+    width: 68px;
     flex: none;
-    background: var(--petrol);
-    border-right: 1px solid var(--petrol-deep);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    padding: 12px 0;
+    padding: 10px 0;
     position: sticky;
     top: 0;
     height: 100vh;
@@ -92,65 +72,51 @@
     z-index: 30;
   }
   .rail-logo {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 5px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid rgba(242, 235, 217, 0.18);
-    margin: 0 8px 8px;
-  }
-  .rail-code {
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    color: var(--ivory-muted);
+    display: grid;
+    place-items: center;
+    height: 36px;
+    margin-bottom: 8px;
   }
   .rail-item {
     position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
-    padding: 9px 4px;
+    gap: 3px;
+    padding: 9px 2px;
     border: 0;
     background: none;
-    color: var(--ivory);
+    color: var(--muted);
     cursor: pointer;
     font-size: 10px;
     font-weight: 500;
-    letter-spacing: 0.02em;
     transition:
       background-color 140ms ease,
       color 140ms ease;
   }
-  .rail-bar {
+  .rail-item::before {
+    content: "";
     position: absolute;
     left: 0;
-    top: 6px;
-    bottom: 6px;
-    width: 3px;
-    background: var(--orange);
-    border-radius: 0 2px 2px 0;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    background: var(--accent);
     opacity: 0;
-    transform: scaleY(0.35);
+    transform: scaleY(0.4);
     transition:
-      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 160ms ease,
       opacity 160ms ease;
   }
   .rail-item:hover {
-    color: var(--ivory);
-    background: var(--petrol-soft);
+    color: var(--text);
+    background: var(--surface-alt);
   }
   .rail-item.active {
-    background: rgba(232, 106, 51, 0.14);
-    color: var(--orange-soft);
-    font-weight: 700;
+    background: var(--surface-alt);
+    color: var(--text);
   }
-  .rail-item.active svg {
-    color: var(--orange);
-  }
-  .rail-item.active .rail-bar {
+  .rail-item.active::before {
     opacity: 1;
     transform: scaleY(1);
   }
@@ -160,26 +126,28 @@
   }
   .rail-menu {
     position: fixed;
-    left: 82px;
+    left: 74px;
     bottom: 16px;
     z-index: 70;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-top: 2px solid var(--orange);
-    border-radius: 4px;
-    box-shadow: 0 12px 28px rgba(5, 40, 39, 0.24);
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(26, 29, 33, 0.1);
     padding: 4px;
     min-width: 184px;
     display: grid;
   }
   .rail-menu button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     background: none;
     border: 0;
     text-align: left;
     padding: 8px 10px;
-    border-radius: 3px;
+    border-radius: 4px;
     font: inherit;
-    min-height: 36px;
+    min-height: 34px;
     color: var(--text);
     cursor: pointer;
   }
@@ -187,10 +155,9 @@
     background: var(--surface-alt);
   }
   .rail-menu button.active {
-    font-weight: 700;
+    font-weight: 600;
     background: var(--surface-alt);
-    box-shadow: inset 3px 0 0 var(--orange);
-    color: var(--petrol);
+    box-shadow: inset 2px 0 0 var(--accent);
   }
   @media (max-width: 720px) {
     .rail {

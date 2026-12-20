@@ -1,4 +1,4 @@
-# Alvra — inmobiliaria y alquiler
+# Mirton — inmobiliaria y alquiler
 
 [English](README.md) · [Português](README.pt-BR.md)
 
@@ -6,15 +6,15 @@ Inmobiliaria sin planillas: inmuebles y personas con foto,
 contratos con reajuste IGP-M/IPCA, cobro de alquiler, repasse al propietario,
 inspección, mantenimiento, embudo de alquiler e informe de cartera.
 
-![Landing plano de la cartera de Alvra](capturas/landing-1440.png)
-![Landing de Alvra en el celular](capturas/landing-390.png)
-![Inicio de Alvra](capturas/inicio-1440.png)
-![Inmuebles de Alvra](capturas/imoveis-1440.png)
-![Alvra en el celular](capturas/inicio-390.png)
+![Landing plano de la cartera de Mirton](capturas/landing-1440.png)
+![Landing de Mirton en el celular](capturas/landing-390.png)
+![Inicio de Mirton](capturas/inicio-1440.png)
+![Inmuebles de Mirton](capturas/imoveis-1440.png)
+![Mirton en el celular](capturas/inicio-390.png)
 
 ## Identidad visual
 
-**Concepto — "El plano de la cartera":** Alvra declaraba originalmente una carcasa neutra enterprise (`#F7F8FA`, Inter, filete teal `#0F766E` fino e ícono de plano), en colisión visual con sistemas vecinos de alquiler. La divergencia se resolvió promoviendo el azul petróleo y el plano arquitectónico a identidad real:
+**Concepto — "El plano de la cartera":** Mirton declaraba originalmente una carcasa neutra enterprise (`#F7F8FA`, Inter, filete teal `#0F766E` fino e ícono de plano), en colisión visual con sistemas vecinos de alquiler. La divergencia se resolvió promoviendo el azul petróleo y el plano arquitectónico a identidad real:
 
 - **Paleta:** azul petróleo profundo `#083F3E` en la landing y el rail de navegación, líneas/puertas/cotas en marfil `#F2EBD9`, fondo marfil cálido claro `#F4EFE4` en la aplicación y naranja quemado contenido `#E86A33` (con texto `#051F1E` en contraste AA) para la acción y el estado activo.
 - **Tipografía:** `Archivo Variable` para títulos técnicos, etiquetas de ambiente en mayúsculas espaciadas y cifras tabulares.
@@ -59,7 +59,7 @@ PIX_KEY=inmobiliaria@ejemplo.com npm start   # http://localhost:4173
 La configuración es solo por variables de entorno (ver `.env.example`):
 `PIX_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
 `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`, `SMTP_HOST`,
-`SMTP_FROM`, `APP_URL`, `ALVRA_DB`. Sin proveedor configurado, el cobro
+`SMTP_FROM`, `APP_URL`, `MIRTON_DB`. Sin proveedor configurado, el cobro
 devuelve un error claro — no existe modo demostración. La recuperación de
 contraseña envía correo real por SMTP.
 
@@ -75,6 +75,6 @@ npm run screenshots
 ## Deploy
 
 Compilar, definir las variables anteriores y ejecutar `node dist/main.js` detrás
-del proxy inverso, con volumen persistente para `ALVRA_DB`. Apuntar los
+del proxy inverso, con volumen persistente para `MIRTON_DB`. Apuntar los
 webhooks de Stripe y Mercado Pago a `/api/webhooks/stripe` y
 `/api/webhooks/mercadopago`; las firmas se verifican.
