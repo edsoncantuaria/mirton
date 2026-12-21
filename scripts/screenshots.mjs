@@ -1,6 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdirSync, rmSync } from "node:fs";
-import { deflateSync } from "node:zlib";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
 const PORT = 4187;
@@ -9,85 +8,22 @@ const DB = "/tmp/mirton-shots.db";
 for (const suffix of ["", "-wal", "-shm"]) rmSync(DB + suffix, { force: true });
 mkdirSync("capturas", { recursive: true });
 
-// Foto ilustrativa gerada localmente (gradiente + janelas), sem rede externa.
-function crc32(buf) {
-  let table = crc32.table;
-  if (!table) {
-    table = crc32.table = [];
-    for (let n = 0; n < 256; n++) {
-      let c = n;
-      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-      table[n] = c >>> 0;
-    }
-  }
-  let crc = 0xffffffff;
-  for (const byte of buf) crc = table[(crc ^ byte) & 0xff] ^ (crc >>> 8);
-  return (crc ^ 0xffffffff) >>> 0;
-}
-function chunk(type, data) {
-  const len = Buffer.alloc(4);
-  len.writeUInt32BE(data.length);
-  const body = Buffer.concat([Buffer.from(type), data]);
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(body));
-  return Buffer.concat([len, body, crc]);
-}
-function photo(top, bottom, seed = 1) {
-  const w = 640;
-  const h = 420;
-  const raw = Buffer.alloc((w * 3 + 1) * h);
-  for (let y = 0; y < h; y++) {
-    const row = y * (w * 3 + 1);
-    const mix = y / h;
-    for (let x = 0; x < w; x++) {
-      let r = top[0] + (bottom[0] - top[0]) * mix;
-      let g = top[1] + (bottom[1] - top[1]) * mix;
-      let b = top[2] + (bottom[2] - top[2]) * mix;
-      const building = x > 90 + seed * 30 && x < 550 - seed * 20 && y > 70;
-      const windowCell =
-        building && (x - 110) % 72 < 40 && (y - 95) % 64 < 34 && y > 95;
-      if (building) {
-        r *= 0.82;
-        g *= 0.84;
-        b *= 0.86;
-      }
-      if (windowCell) {
-        r = 226;
-        g = 232;
-        b = 235;
-      }
-      if (y > h - 46) {
-        r = 104;
-        g = 94;
-        b = 86;
-      }
-      const i = row + 1 + x * 3;
-      raw[i] = Math.round(r);
-      raw[i + 1] = Math.round(g);
-      raw[i + 2] = Math.round(b);
-    }
-  }
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(w, 0);
-  ihdr.writeUInt32BE(h, 4);
-  ihdr[8] = 8;
-  ihdr[9] = 2;
-  const png = Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk("IHDR", ihdr),
-    chunk("IDAT", deflateSync(raw)),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-  return `data:image/png;base64,${png.toString("base64")}`;
+// Fotos reais embutidas no repositório (créditos e licença em
+// web/src/assets/photos/CREDITOS.md), sem rede externa.
+function photo(name) {
+  const file = new URL(`../web/src/assets/photos/${name}`, import.meta.url);
+  return `data:image/jpeg;base64,${readFileSync(file).toString("base64")}`;
 }
 const PHOTOS = [
-  photo([226, 214, 200], [170, 140, 116], 1),
-  photo([214, 204, 192], [128, 112, 98], 2),
-  photo([232, 220, 206], [183, 120, 84], 3),
-  photo([206, 198, 190], [112, 100, 92], 4),
-  photo([224, 208, 192], [150, 98, 70], 5),
-  photo([218, 210, 200], [138, 124, 110], 6),
+  photo("imovel-fachada.jpg"),
+  photo("casa.jpg"),
+  photo("sala-comercial.jpg"),
+  photo("galpao.jpg"),
+  photo("apartamento-studio.jpg"),
+  photo("apartamento-sala.jpg"),
 ];
+const OWNER_PHOTOS = [photo("helena.jpg"), photo("roberto.jpg"), ""];
+const TENANT_PHOTOS = [photo("marina.jpg"), photo("rafael.jpg"), "", ""];
 
 const server = spawn("node", ["dist/main.js"], {
   env: {
@@ -144,7 +80,7 @@ async function seed() {
       kind: "owner",
       name,
       pixKey: pix,
-      photo: PHOTOS[owners.length],
+      photo: OWNER_PHOTOS[owners.length],
     });
     owners.push(person.id);
   }
@@ -158,7 +94,7 @@ async function seed() {
     const { person } = await api("/api/people", "POST", {
       kind: "tenant",
       name,
-      photo: PHOTOS[tenants.length + 2],
+      photo: TENANT_PHOTOS[tenants.length],
     });
     tenants.push(person.id);
   }
@@ -290,7 +226,7 @@ async function seed() {
     heldOn: "2026-01-02",
     inspector: "Paulo Mendes",
     status: "done",
-    photo: PHOTOS[0],
+    photo: photo("apartamento-sala.jpg"),
   });
   for (const [room, item, condition] of [
     ["Sala", "Pintura", "ok"],
@@ -302,7 +238,7 @@ async function seed() {
       room,
       item,
       condition,
-      photo: PHOTOS[1],
+      photo: photo("cozinha.jpg"),
     });
   }
   await api("/api/inspections", "POST", {
@@ -311,7 +247,7 @@ async function seed() {
     heldOn: "2026-12-28",
     inspector: "Paulo Mendes",
     status: "scheduled",
-    photo: PHOTOS[4],
+    photo: photo("apartamento-studio.jpg"),
   });
   await api("/api/tickets", "POST", {
     propertyId: properties[0],
@@ -320,7 +256,7 @@ async function seed() {
     priority: "high",
     responsible: "owner",
     costCents: 45000,
-    photo: PHOTOS[2],
+    photo: photo("banheiro.jpg"),
   });
   await api("/api/tickets", "POST", {
     propertyId: properties[4],
@@ -329,7 +265,7 @@ async function seed() {
     priority: "normal",
     responsible: "agency",
     costCents: 180000,
-    photo: PHOTOS[4],
+    photo: photo("apartamento-studio.jpg"),
   });
   for (const [name, propertyId, stage] of [
     ["Lucas Vieira", properties[4], "visit_scheduled"],
@@ -342,7 +278,7 @@ async function seed() {
       source: "portal",
       stage,
       phone: "11999990000",
-      photo: PHOTOS[3],
+      photo: "",
     });
     if (stage === "visit_scheduled")
       await api("/api/visits", "POST", {

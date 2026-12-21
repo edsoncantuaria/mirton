@@ -515,7 +515,8 @@ export const ES: Record<string, string> = {
     "¿Finalizar este contrato? El inmueble vuelve a estar disponible.",
   "Etapas do percurso": "Etapas del recorrido",
   "Exportar e guardar": "Exportar y guardar",
-  "Fachada de edifício residencial": "Fachada de edificio residencial",
+  "Fachada de edifício residencial com varanda em luz natural":
+    "Fachada de edificio residencial con balcón en luz natural",
   "Iniciar o chamado": "Iniciar el aviso",
   Liquidado: "Liquidado",
   "Nova data": "Nueva fecha",

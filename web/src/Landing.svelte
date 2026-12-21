@@ -7,6 +7,9 @@
   import Strip from "./landing/Strip.svelte";
   import LanguagePicker from "./ui/LanguagePicker.svelte";
   import Logo from "./ui/Logo.svelte";
+  import heroJpg from "./assets/photos/hero-fachada.jpg";
+  import heroWebp960 from "./assets/photos/hero-fachada-960.webp";
+  import heroWebp1600 from "./assets/photos/hero-fachada-1600.webp";
 
   let {
     t,
@@ -57,60 +60,27 @@
           </div>
         </div>
         <figure class="piece">
-          <svg
-            viewBox="0 0 640 400"
-            preserveAspectRatio="xMidYMid slice"
-            role="img"
-            aria-label={t("Fachada de edifício residencial")}
-          >
-            <rect width="640" height="400" fill="#f5f1ec" />
-            <rect y="352" width="640" height="48" fill="#e3dad0" />
-            <rect
-              x="150"
-              y="48"
-              width="340"
-              height="304"
-              fill="#fff"
-              stroke="#211a16"
-              stroke-width="1.2"
+          <picture>
+            <source
+              type="image/webp"
+              srcset="{heroWebp960} 960w, {heroWebp1600} 1600w"
+              sizes="(max-width: 860px) 100vw, 720px"
             />
-            <rect x="150" y="48" width="340" height="22" fill="#211a16" />
-            {#each [0, 1, 2] as row (row)}
-              {#each [0, 1, 2, 3] as col (col)}
-                <rect
-                  x={176 + col * 76}
-                  y={96 + row * 76}
-                  width="44"
-                  height="52"
-                  fill="#e3dad0"
-                  stroke="#211a16"
-                  stroke-width="1"
-                />
-                <line
-                  x1={176 + col * 76}
-                  y1={122 + row * 76}
-                  x2={220 + col * 76}
-                  y2={122 + row * 76}
-                  stroke="#211a16"
-                  stroke-width="0.8"
-                />
-              {/each}
-            {/each}
-            <rect x="290" y="268" width="60" height="84" fill="#b75928" />
-            <circle cx="338" cy="312" r="2.4" fill="#fff" />
-            <line
-              x1="130"
-              y1="352"
-              x2="510"
-              y2="352"
-              stroke="#211a16"
-              stroke-width="1.2"
+            <img
+              src={heroJpg}
+              width="1280"
+              height="720"
+              fetchpriority="high"
+              alt={t(
+                "Fachada de edifício residencial com varanda em luz natural",
+              )}
             />
-          </svg>
+          </picture>
           <figcaption>
             <b>AP-101</b>
             {t("Apartamento 2 quartos")} · Vila Mariana
             <span class="muted">{t("Dados de demonstração")}</span>
+            <span class="muted">{t("Foto")}: Jan van der Wolf / Pexels</span>
           </figcaption>
         </figure>
       </div>
@@ -227,11 +197,12 @@
     margin: 0;
     animation: hang 900ms 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
-  .piece svg {
+  .piece img {
     display: block;
     width: 100%;
     aspect-ratio: 16 / 9;
     height: auto;
+    object-fit: cover;
     border: 1px solid var(--border);
     box-shadow: 0 0 0 8px var(--surface-alt);
   }

@@ -1,5 +1,8 @@
 <script lang="ts">
   import { money } from "../ui";
+  import fotoCozinha from "../assets/photos/cozinha.jpg";
+  import fotoSala from "../assets/photos/apartamento-sala.jpg";
+  import fotoBanheiro from "../assets/photos/banheiro.jpg";
   import { reveal } from "./reveal";
 
   let { t }: { t: (s: string) => string } = $props();
@@ -38,9 +41,27 @@
     },
   ];
   const ITEMS = [
-    { room: "Cozinha", item: "Fogão", tone: "ok", state: "Bom" },
-    { room: "Sala", item: "Piso", tone: "warn", state: "Desgastado" },
-    { room: "Banheiro", item: "Box", tone: "err", state: "Danificado" },
+    {
+      room: "Cozinha",
+      item: "Fogão",
+      tone: "ok",
+      state: "Bom",
+      photo: fotoCozinha,
+    },
+    {
+      room: "Sala",
+      item: "Piso",
+      tone: "warn",
+      state: "Desgastado",
+      photo: fotoSala,
+    },
+    {
+      room: "Banheiro",
+      item: "Box",
+      tone: "err",
+      state: "Danificado",
+      photo: fotoBanheiro,
+    },
   ];
   const GROSS = 320000;
   const FEE = Math.round((GROSS * 1000) / 10000);
@@ -80,7 +101,7 @@
     <div class="art">
       {#each ITEMS as it (it.item)}
         <div class="item">
-          <span class="swatch {it.tone}"></span>
+          <img class="swatch" src={it.photo} alt="" loading="lazy" />
           <span><b>{t(it.room)}</b><small>{t(it.item)}</small></span>
           <span class="st"><i class="dot {it.tone}"></i>{t(it.state)}</span>
         </div>
@@ -183,16 +204,9 @@
   .swatch {
     width: 38px;
     height: 30px;
-    background: var(--surface-alt);
+    object-fit: cover;
     border: 1px solid var(--border);
-    position: relative;
-  }
-  .swatch::after {
-    content: "";
-    position: absolute;
-    inset: 6px;
-    border: 1px solid var(--muted);
-    opacity: 0.5;
+    display: block;
   }
   .stmt div {
     display: flex;

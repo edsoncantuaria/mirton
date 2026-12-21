@@ -26,7 +26,7 @@ The home opens with exceptions only and one portfolio call to action; navigation
 - **Typography:** Montserrat Variable (light, monumental display) and Public Sans Variable (interface, tabular figures).
 - **Mark:** `MapPinHouse` (lucide) in a terracotta square with a cut corner; same drawing in the favicon (`web/public/favicon.svg`).
 - **Navigation:** light editorial masthead (destinations as text, global search, contextual primary action, flags, account) plus a breadcrumb bar (agency / screen / exceptions of the day). Mobile: compact masthead and bottom bar with More.
-- **Landing:** monumental wordmark, framed facade, split-flap key board (Sourcing, Contract, Rent, Payout), neighbourhood strip that speeds up with scrolling, an interactive portfolio proof that uses the same rules as the server, and three pieces that settle on the wall. Everything is static under `prefers-reduced-motion`.
+- **Landing:** monumental wordmark, a framed real photograph of a residential facade in natural light (Jan van der Wolf / Pexels, embedded in the repository; photo credits in `web/src/assets/photos/CREDITOS.md`), split-flap key board (Sourcing, Contract, Rent, Payout), neighbourhood strip that speeds up with scrolling, an interactive portfolio proof that uses the same rules as the server, and three pieces that settle on the wall. Everything is static under `prefers-reduced-motion`.
 
 ## Features
 

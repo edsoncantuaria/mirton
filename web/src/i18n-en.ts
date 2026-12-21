@@ -512,7 +512,8 @@ export const EN: Record<string, string> = {
     "End this lease? The property becomes available again.",
   "Etapas do percurso": "Journey stages",
   "Exportar e guardar": "Export and keep",
-  "Fachada de edifício residencial": "Residential building facade",
+  "Fachada de edifício residencial com varanda em luz natural":
+    "Residential building facade with a balcony in natural light",
   "Iniciar o chamado": "Start the ticket",
   Liquidado: "Settled",
   "Nova data": "New date",

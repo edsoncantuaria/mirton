@@ -24,7 +24,7 @@ inspección, mantenimiento, embudo de alquiler e informe de cartera.
 - **Tipografía:** Montserrat Variable (display ligero y monumental) y Public Sans Variable (interfaz, cifras tabulares).
 - **Marca:** `MapPinHouse` (lucide) en cuadrado terracota con esquina cortada; el mismo dibujo en el favicon (`web/public/favicon.svg`).
 - **Navegación:** masthead editorial claro (destinos en texto, búsqueda global, acción primaria contextual, banderas, cuenta) y barra de migas (inmobiliaria / pantalla / excepciones del día). En el celular: masthead compacto y barra inferior con Más.
-- **Landing:** wordmark monumental, fachada enmarcada, tablero de llaves split-flap (Captación, Contrato, Alquiler, Transferencia), franja de barrios que acelera con el scroll, prueba interactiva con las mismas reglas del servidor y tres piezas que se asientan en la pared. Todo queda estático con `prefers-reduced-motion`.
+- **Landing:** wordmark monumental, foto real enmarcada de una fachada residencial con luz natural (Jan van der Wolf / Pexels, integrada en el repositorio; créditos en `web/src/assets/photos/CREDITOS.md`), tablero de llaves split-flap (Captación, Contrato, Alquiler, Transferencia), franja de barrios que acelera con el scroll, prueba interactiva con las mismas reglas del servidor y tres piezas que se asientan en la pared. Todo queda estático con `prefers-reduced-motion`.
 
 ## Funcionalidades
 

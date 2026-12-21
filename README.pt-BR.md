@@ -24,7 +24,7 @@ proprietário, vistoria, manutenção, funil de locação e relatório de cartei
 - **Tipografia:** Montserrat Variable (display leve e monumental) e Public Sans Variable (interface, números tabulares).
 - **Marca:** `MapPinHouse` (lucide) em quadrado terracota com canto cortado; o mesmo desenho no favicon (`web/public/favicon.svg`).
 - **Navegação:** masthead editorial claro (destinos em texto, busca global, ação primária contextual, bandeiras, conta) e barra de breadcrumb (imobiliária / tela / exceções do dia). No celular: masthead compacto e barra inferior com Mais.
-- **Landing:** wordmark monumental, fachada emoldurada, quadro de chaves split-flap (Captação, Contrato, Aluguel, Repasse), faixa de bairros que acelera com a rolagem, prova interativa com as mesmas regras do servidor e três peças que assentam na parede. Tudo fica estático com `prefers-reduced-motion`.
+- **Landing:** wordmark monumental, foto real emoldurada de fachada residencial em luz natural (Jan van der Wolf / Pexels, embutida no repositório; créditos em `web/src/assets/photos/CREDITOS.md`), quadro de chaves split-flap (Captação, Contrato, Aluguel, Repasse), faixa de bairros que acelera com a rolagem, prova interativa com as mesmas regras do servidor e três peças que assentam na parede. Tudo fica estático com `prefers-reduced-motion`.
 
 ## Funcionalidades
 
