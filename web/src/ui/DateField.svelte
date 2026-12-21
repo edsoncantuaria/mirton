@@ -5,7 +5,8 @@
   let {
     value = $bindable(""),
     label = "",
-  }: { value?: string; label?: string } = $props();
+    invalid = false,
+  }: { value?: string; label?: string; invalid?: boolean } = $props();
   let open = $state(false);
   const base = $derived(
     /^\d{4}-\d{2}-\d{2}$/.test(value)
@@ -48,6 +49,7 @@
   <button
     type="button"
     class="input date-btn"
+    class:invalid
     aria-label={label}
     onclick={toggle}
     onblur={() => setTimeout(() => (open = false), 180)}
@@ -138,6 +140,13 @@
     border-radius: var(--r);
     cursor: pointer;
     color: var(--text);
+    transition:
+      background-color 140ms ease,
+      border-color 140ms ease;
+  }
+  .cal-head button:hover {
+    background: var(--surface-alt);
+    border-color: #cbbfb1;
   }
   .cal-grid {
     display: grid;

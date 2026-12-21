@@ -176,6 +176,9 @@
   .steps button:last-child {
     border-right: 0;
   }
+  .steps button:hover {
+    color: var(--text);
+  }
   .steps button.on {
     color: var(--text);
     border-bottom-color: var(--accent);

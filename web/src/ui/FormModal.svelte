@@ -41,6 +41,17 @@
   );
   let busy = $state(false);
   let error = $state("");
+  let invalid = $state<Record<string, boolean>>({});
+  // Campo obrigatório vazio ganha borda de erro; editar o campo limpa a marca
+  const snapshot: Record<string, string> = { ...values };
+  $effect(() => {
+    for (const key of Object.keys(values)) {
+      if (values[key] !== snapshot[key]) {
+        snapshot[key] = values[key];
+        invalid[key] = false;
+      }
+    }
+  });
 
   async function submit(event: Event) {
     event.preventDefault();
@@ -48,10 +59,14 @@
     error = "";
     try {
       const payload: Record<string, string | number> = {};
+      const missing = fields.filter(
+        (field) => field.required && !(values[field.key] ?? "").trim(),
+      );
+      for (const field of missing) invalid[field.key] = true;
+      if (missing.length)
+        throw new Error(`${t("Informe")} ${t(missing[0].label)}.`);
       for (const field of fields) {
         const raw = values[field.key] ?? "";
-        if (field.required && !raw.trim())
-          throw new Error(`${t("Informe")} ${t(field.label)}.`);
         if (field.type === "money") payload[field.key] = parseMoney(raw);
         else if (field.type === "int")
           payload[field.key] = Number.parseInt(raw || "0", 10) || 0;
@@ -105,35 +120,48 @@
                   label: t(o.label),
                 }))}
                 label={t(field.label)}
+                invalid={!!invalid[field.key]}
               />
             {:else if field.type === "date"}
               <DateField
                 bind:value={values[field.key]}
                 label={t(field.label)}
+                invalid={!!invalid[field.key]}
               />
             {:else if field.type === "photo"}
               <PhotoField
                 bind:value={values[field.key]}
                 label={t(field.label)}
+                invalid={!!invalid[field.key]}
                 {t}
               />
             {:else if field.type === "textarea"}
-              <textarea class="input" rows="3" bind:value={values[field.key]}
+              <textarea
+                class="input"
+                rows="3"
+                aria-invalid={invalid[field.key] ? "true" : undefined}
+                bind:value={values[field.key]}
               ></textarea>
             {:else if field.type === "money"}
               <input
                 class="input num"
                 inputmode="decimal"
+                aria-invalid={invalid[field.key] ? "true" : undefined}
                 bind:value={values[field.key]}
               />
             {:else if field.type === "int" || field.type === "percent"}
               <input
                 class="input num"
                 inputmode="decimal"
+                aria-invalid={invalid[field.key] ? "true" : undefined}
                 bind:value={values[field.key]}
               />
             {:else}
-              <input class="input" bind:value={values[field.key]} />
+              <input
+                class="input"
+                aria-invalid={invalid[field.key] ? "true" : undefined}
+                bind:value={values[field.key]}
+              />
             {/if}
             {#if field.hint}<small>{t(field.hint)}</small>{/if}
           </label>

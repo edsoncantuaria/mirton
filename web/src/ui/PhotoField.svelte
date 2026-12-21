@@ -3,8 +3,14 @@
   let {
     value = $bindable(""),
     label,
+    invalid = false,
     t,
-  }: { value?: string; label: string; t: (s: string) => string } = $props();
+  }: {
+    value?: string;
+    label: string;
+    invalid?: boolean;
+    t: (s: string) => string;
+  } = $props();
   let input: HTMLInputElement;
   let error = $state("");
   function onFile(event: Event) {
@@ -43,7 +49,12 @@
     </div>
   {/if}
   <div class="photo-actions">
-    <button type="button" class="btn btn-ghost" onclick={() => input.click()}>
+    <button
+      type="button"
+      class="btn btn-ghost"
+      class:invalid
+      onclick={() => input.click()}
+    >
       <Upload size={14} aria-hidden="true" />
       {value ? t("Trocar a foto") : t("Escolher uma foto")}
     </button>

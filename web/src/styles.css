@@ -97,7 +97,7 @@ th.num {
     color 140ms ease,
     transform 140ms ease;
 }
-.btn:hover {
+.btn:hover:not(:disabled) {
   border-color: #cbbfb1;
   background: var(--surface-alt);
 }
@@ -111,8 +111,8 @@ th.num {
   border-color: var(--accent);
   color: #fff;
 }
-.btn-primary:hover,
-.btn-cta:hover {
+.btn-primary:hover:not(:disabled),
+.btn-cta:hover:not(:disabled) {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
   color: #fff;
@@ -121,7 +121,7 @@ th.num {
   color: var(--err);
   border-color: #e4b7b2;
 }
-.btn-danger:hover {
+.btn-danger:hover:not(:disabled) {
   background: #fbeeec;
   border-color: var(--err);
 }
@@ -143,7 +143,7 @@ a.btn {
     border-color 140ms ease,
     gap 140ms ease;
 }
-.btn-text:hover {
+.btn-text:hover:not(:disabled) {
   border-bottom-color: var(--accent);
   gap: 10px;
 }
@@ -159,7 +159,7 @@ a.btn {
   cursor: pointer;
   font-weight: 600;
 }
-.btn-link:hover {
+.btn-link:hover:not(:disabled) {
   color: var(--text);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -175,9 +175,13 @@ a.btn {
   height: 34px;
   border-radius: var(--r);
 }
-.icon-btn:hover {
+.icon-btn:hover:not(:disabled) {
   background: var(--surface-alt);
   color: var(--text);
+}
+.icon-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 .input {
   width: 100%;
@@ -192,6 +196,37 @@ a.btn {
 .input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(183, 89, 40, 0.2);
+}
+.input:hover:not(:disabled):not([aria-invalid="true"]):not(.invalid) {
+  border-color: #cbbfb1;
+}
+.input:disabled {
+  background: var(--surface-alt);
+  border-color: var(--border);
+  color: var(--muted);
+  cursor: default;
+}
+.input[aria-invalid="true"],
+.input.invalid {
+  border-color: var(--err);
+}
+.input[aria-invalid="true"]:focus,
+.input.invalid:focus {
+  border-color: var(--err);
+  box-shadow: 0 0 0 2px rgba(180, 35, 24, 0.18);
+}
+.btn.invalid,
+.btn.invalid:hover:not(:disabled) {
+  border-color: var(--err);
+}
+/* type=search sem a limpeza nativa do navegador */
+input[type="search"] {
+  appearance: none;
+}
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+  appearance: none;
+  display: none;
 }
 textarea.input {
   resize: vertical;

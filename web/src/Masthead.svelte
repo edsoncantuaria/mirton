@@ -294,6 +294,19 @@
     padding: 4px;
     min-width: 200px;
     display: grid;
+    transform-origin: top;
+    animation: pop-settle 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  /* Menu solto do gatilho assenta no quadro: opacity e translateY curtos */
+  @keyframes pop-settle {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
   .pop-left {
     left: 0;

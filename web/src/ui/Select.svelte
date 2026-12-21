@@ -8,11 +8,13 @@
     value = $bindable(""),
     options,
     label = "",
+    invalid = false,
     onchange,
   }: {
     value?: string;
     options: Option[];
     label?: string;
+    invalid?: boolean;
     onchange?: (value: string) => void;
   } = $props();
   let open = $state(false);
@@ -30,6 +32,7 @@
   <button
     type="button"
     class="input select-btn"
+    class:invalid
     aria-haspopup="listbox"
     aria-expanded={open}
     aria-label={label}
@@ -101,6 +104,19 @@
     border: 1px solid var(--border);
     border-radius: var(--r);
     padding: 4px;
+    transform-origin: top;
+    animation: menu-settle 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  /* Lista do combobox assenta no quadro, saindo de trás do gatilho */
+  @keyframes menu-settle {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
   .menu button {
     display: block;

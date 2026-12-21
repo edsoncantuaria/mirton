@@ -44,7 +44,6 @@
     type="button"
     class="lang-btn"
     aria-label="{label}: {current.name}"
-    title={current.name}
     aria-haspopup="listbox"
     aria-expanded={open}
     onclick={() => (open = !open)}
@@ -61,7 +60,6 @@
           role="option"
           aria-selected={o.value === value}
           aria-label={o.name}
-          title={o.name}
           class="lang-opt"
           class:active={o.value === value}
           onclick={() => pick(o.value)}

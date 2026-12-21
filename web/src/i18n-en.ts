@@ -545,6 +545,6 @@ export const EN: Record<string, string> = {
   "Vistoria concluída.": "Inspection completed.",
   "Vistoria remarcada.": "Inspection rescheduled.",
   "com itens e fotos": "with items and photos",
-  "exceções do dia": "exceptions today",
+  "Exceções do dia": "Exceptions today",
   "quitado na chave Pix do dono": "paid to the owner's Pix key",
 };

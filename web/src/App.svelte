@@ -35,6 +35,8 @@
     action?: () => void;
   } | null>(null);
   let ctaTick = $state(0);
+  let pageY = $state(0);
+  const crumbsCollapsed = $derived(pageY > 72);
   let confirmState = $state<{
     msg: string;
     action: () => Promise<void>;
@@ -221,6 +223,8 @@
   const sectionLabel = $derived(NAV.find((n) => n.id === section)?.label ?? "");
 </script>
 
+<svelte:window bind:scrollY={pageY} />
+
 {#if authMode}
   <Auth
     mode={authMode}
@@ -244,7 +248,11 @@
       onCompany={() => (companyForm = true)}
       onLogout={logout}
     />
-    <nav class="crumbs" aria-label={t("Contexto")}>
+    <nav
+      class="crumbs"
+      class:collapsed={crumbsCollapsed}
+      aria-label={t("Contexto")}
+    >
       <ol>
         <li>
           <button class="crumb" onclick={() => (section = "home")}
@@ -257,9 +265,7 @@
         <li>
           <button class="crumb crumb-exc" onclick={() => (section = "home")}>
             <span class="dot" class:err={exceptions > 0}></span>
-            {exceptions > 0
-              ? `${exceptions} ${t("exceções do dia")}`
-              : t("Sem exceções hoje")}
+            {exceptions > 0 ? t("Exceções do dia") : t("Sem exceções hoje")}
           </button>
         </li>
       </ol>
@@ -423,9 +429,20 @@
     justify-content: space-between;
     gap: 12px;
     padding: 0 24px;
-    min-height: 46px;
+    height: 46px;
+    overflow: hidden;
     border-bottom: 1px solid var(--border);
     background: var(--surface-alt);
+    transition:
+      height 200ms ease,
+      opacity 200ms ease,
+      visibility 200ms;
+  }
+  /* Rolou, a barra recolhe e sai do tab e da leitura junto (visibility) */
+  .crumbs.collapsed {
+    height: 0;
+    opacity: 0;
+    visibility: hidden;
   }
   .crumbs ol {
     display: flex;
@@ -502,7 +519,7 @@
   @media (max-width: 720px) {
     .crumbs {
       padding: 0 14px;
-      min-height: 42px;
+      height: 42px;
     }
     .crumbs li:nth-child(n + 4),
     .crumb-comp {
