@@ -96,3 +96,13 @@ Build, set the environment variables above, run `node dist/main.js` behind
 your reverse proxy with a persistent volume for `MIRTON_DB`. Point Stripe and
 Mercado Pago webhooks to `/api/webhooks/stripe` and
 `/api/webhooks/mercadopago`; signatures are verified.
+
+## Ecosystem
+
+Complete on its own. Declared integration, where a real flow exists: a lead
+captured in the conversation hub (Ostiva) enters the funnel here and becomes
+a visit, proposal and lease (`lead.criado`, `proposta.aceita`); rent charge
+events leave as signed webhooks through the webhook bus (Nuncia), for
+example `cobranca.paga`. Today the product is connectable through its HTTP
+API and signed payment webhooks; the sibling connector is not implemented
+yet and no screen depends on it.
