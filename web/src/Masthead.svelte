@@ -80,44 +80,7 @@
 />
 
 <header class="masthead">
-  <button class="brand" aria-label="Mirton" onclick={() => go("home")}>
-    <Logo size={20} />
-  </button>
-  <nav class="dest" aria-label={t("Navegação")}>
-    {#each PRIMARY_NAV as item (item.id)}
-      <button
-        class="dest-item"
-        class:active={section === item.id}
-        aria-current={section === item.id ? "page" : undefined}
-        onclick={() => go(item.id)}>{t(item.label)}</button
-      >
-    {/each}
-    <span class="pop-root">
-      <button
-        class="dest-item"
-        class:active={MORE_NAV.some((n) => n.id === section)}
-        aria-haspopup="menu"
-        aria-expanded={menu === "more"}
-        onclick={() => (menu = menu === "more" ? null : "more")}
-        >{t("Mais")}</button
-      >
-      {#if menu === "more"}
-        <span class="pop" role="menu">
-          {#each MORE_NAV as item (item.id)}
-            <button
-              role="menuitem"
-              class:active={section === item.id}
-              onclick={() => go(item.id)}
-            >
-              <item.icon size={15} strokeWidth={1.75} aria-hidden="true" />
-              {t(item.label)}
-            </button>
-          {/each}
-        </span>
-      {/if}
-    </span>
-  </nav>
-  <div class="tools">
+  <div class="mast-search">
     <button
       class="icon-btn search-toggle"
       aria-label={t("Buscar imóvel, pessoa ou contrato")}
@@ -149,6 +112,11 @@
         </span>
       {/if}
     </span>
+  </div>
+  <button class="brand" aria-label="Mirton" onclick={() => go("home")}>
+    <Logo size={20} />
+  </button>
+  <div class="tools">
     {#if cta}
       <button class="btn btn-primary cta" onclick={onCta} aria-label={t(cta)}>
         <Plus size={15} aria-hidden="true" /><span>{t(cta)}</span>
@@ -188,39 +156,89 @@
       {/if}
     </span>
   </div>
+  <nav class="dest" aria-label={t("Navegação")}>
+    {#each PRIMARY_NAV as item (item.id)}
+      <button
+        class="dest-item"
+        class:active={section === item.id}
+        aria-current={section === item.id ? "page" : undefined}
+        onclick={() => go(item.id)}>{t(item.label)}</button
+      >
+    {/each}
+    <span class="pop-root">
+      <button
+        class="dest-item"
+        class:active={MORE_NAV.some((n) => n.id === section)}
+        aria-haspopup="menu"
+        aria-expanded={menu === "more"}
+        onclick={() => (menu = menu === "more" ? null : "more")}
+        >{t("Mais")}</button
+      >
+      {#if menu === "more"}
+        <span class="pop" role="menu">
+          {#each MORE_NAV as item (item.id)}
+            <button
+              role="menuitem"
+              class:active={section === item.id}
+              onclick={() => go(item.id)}
+            >
+              <item.icon size={15} strokeWidth={1.75} aria-hidden="true" />
+              {t(item.label)}
+            </button>
+          {/each}
+        </span>
+      {/if}
+    </span>
+  </nav>
 </header>
 
 <style>
+  /* Masthead editorial em duas faixas: busca à esquerda, marca no centro,
+     ações à direita e destinos centrados na faixa inferior. */
   .masthead {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas:
+      "search brand tools"
+      "nav nav nav";
     align-items: center;
-    gap: 20px;
-    padding: 0 24px;
-    height: 60px;
+    column-gap: 20px;
+    padding: 12px 24px 0;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
     position: sticky;
     top: 0;
     z-index: 40;
   }
+  .mast-search {
+    grid-area: search;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
   .brand {
+    grid-area: brand;
+    justify-self: center;
     border: 0;
     background: none;
     padding: 0;
     cursor: pointer;
   }
   .dest {
+    grid-area: nav;
     display: flex;
     justify-content: center;
     gap: 2px;
     min-width: 0;
+    margin: 10px -24px 0;
+    padding: 0 24px;
+    border-top: 1px solid var(--border);
   }
   .dest-item {
     position: relative;
     border: 0;
     background: none;
-    padding: 20px 11px 18px;
+    padding: 12px 11px 11px;
     font-weight: 500;
     color: var(--muted);
     cursor: pointer;
@@ -254,13 +272,15 @@
     display: inline-block;
   }
   .tools {
+    grid-area: tools;
+    justify-self: end;
     display: flex;
     align-items: center;
     gap: 10px;
   }
   .global-search {
     position: relative;
-    width: clamp(170px, 19vw, 290px);
+    width: clamp(200px, 22vw, 320px);
   }
   .global-search :global(svg) {
     position: absolute;
@@ -316,7 +336,7 @@
   .dest .pop {
     left: 0;
     right: auto;
-    top: calc(100% - 6px);
+    top: calc(100% + 2px);
   }
   .pop button {
     display: flex;
@@ -358,10 +378,13 @@
   }
   @media (max-width: 720px) {
     .masthead {
-      grid-template-columns: auto 1fr;
-      padding: 0 12px;
-      gap: 8px;
-      height: 54px;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: "search brand tools";
+      padding: 6px 12px;
+      column-gap: 8px;
+    }
+    .brand {
+      justify-self: start;
     }
     .dest {
       display: none;
@@ -383,7 +406,7 @@
       position: absolute;
       left: 12px;
       right: 12px;
-      top: 58px;
+      top: calc(100% + 6px);
       width: auto;
       z-index: 50;
     }
