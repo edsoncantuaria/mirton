@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { onMount, tick } from "svelte";
-  import { api, post, put } from "./api";
+  import { onDestroy, onMount, tick } from "svelte";
+  import { api, ApiError, post, put } from "./api";
   import Auth from "./Auth.svelte";
   import Catalog from "./Catalog.svelte";
   import CheckoutModal, { type CheckoutState } from "./CheckoutModal.svelte";
@@ -14,10 +14,23 @@
   import Ops from "./Ops.svelte";
   import BottomBar from "./BottomBar.svelte";
   import Masthead from "./Masthead.svelte";
-  import type { Data, Field, Me, Plan, Report, Row } from "./types";
+  import { createFormStack } from "./form-stack.svelte";
+  import { cnpjError, parseMoneyStrict, phoneError } from "./masks";
+  import type {
+    Data,
+    Field,
+    Me,
+    Plan,
+    Report,
+    Row,
+    SearchSeed,
+    ToastLevel,
+  } from "./types";
   import { competenceLabel, currentCompetence, type Locale } from "./ui";
-  import FormModal from "./ui/FormModal.svelte";
-  import { ChevronRight } from "lucide-svelte";
+  import ConfirmDialog from "./ui/ConfirmDialog.svelte";
+  import FormHost from "./ui/FormHost.svelte";
+  import Logo from "./ui/Logo.svelte";
+  import { ChevronRight, X } from "lucide-svelte";
 
   let locale = $state<Locale>(
     (localStorage.getItem("mirton-locale") as Locale) || "pt-BR",
@@ -29,20 +42,27 @@
   let section = $state<Section>("home");
   let competence = $state(currentCompetence());
   let toast = $state<{
+    id: number;
     msg: string;
-    error: boolean;
+    level: ToastLevel;
     actionLabel?: string;
     action?: () => void;
   } | null>(null);
+  let toastTimer: ReturnType<typeof setTimeout> | undefined;
+  let toastSeq = 0;
   let ctaTick = $state(0);
-  let pageY = $state(0);
-  const crumbsCollapsed = $derived(pageY > 72);
   let confirmState = $state<{
     msg: string;
     action: () => Promise<void>;
   } | null>(null);
-  let companyForm = $state(false);
   let checkout = $state<CheckoutState | null>(null);
+  let booting = $state(true);
+  let loadError = $state("");
+  let reloading = $state(false);
+  let reloadSeq = 0;
+  let searchSeed = $state<SearchSeed | null>(null);
+  let searchNonce = 0;
+  const formStack = createFormStack();
   let data = $state<Data>({
     people: [],
     properties: [],
@@ -60,18 +80,51 @@
     charges: [],
   });
 
+  function errorMessage(err: unknown): string {
+    return err instanceof Error ? err.message : t("Algo falhou aqui dentro.");
+  }
+
   function notify(
     msg: string,
-    error = false,
+    errorOrLevel: boolean | ToastLevel = "success",
     action?: { label: string; run: () => void },
   ) {
-    toast = { msg, error, actionLabel: action?.label, action: action?.run };
-    setTimeout(() => (toast = null), 6000);
+    const level: ToastLevel =
+      typeof errorOrLevel === "string"
+        ? errorOrLevel
+        : errorOrLevel
+          ? "error"
+          : "success";
+    if (toastTimer) clearTimeout(toastTimer);
+    toast = {
+      id: ++toastSeq,
+      msg,
+      level,
+      actionLabel: action?.label,
+      action: action?.run,
+    };
+    toastTimer = setTimeout(
+      () => {
+        toast = null;
+        toastTimer = undefined;
+      },
+      level === "error" ? 9000 : 6000,
+    );
   }
+
+  function dismissToast() {
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = undefined;
+    toast = null;
+  }
+
+  onDestroy(dismissToast);
+
   function setLocale(value: string) {
     locale = value as Locale;
     localStorage.setItem("mirton-locale", value);
   }
+
   async function runCta() {
     if (section === "report") {
       location.href = "/api/backup";
@@ -83,6 +136,7 @@
     }
     ctaTick += 1;
   }
+
   const exceptions = $derived(
     data.report
       ? data.report.rent.overdueCount +
@@ -90,63 +144,124 @@
           data.report.tickets.open
       : 0,
   );
-  async function reload() {
-    const [
-      people,
-      properties,
-      contracts,
-      rent,
-      payouts,
-      inspections,
-      tickets,
-      funnel,
-      report,
-      plans,
-      charges,
-    ] = await Promise.all([
-      api<{ people: Row[] }>("/api/people"),
-      api<{ properties: Row[] }>("/api/properties"),
-      api<{ contracts: Row[] }>("/api/contracts"),
-      api<{ rentCharges: Row[] }>(`/api/rent-charges?competence=${competence}`),
-      api<{ payouts: Row[] }>(`/api/payouts?competence=${competence}`),
-      api<{ inspections: Data["inspections"] }>("/api/inspections"),
-      api<{ tickets: Row[] }>("/api/tickets"),
-      api<{ leads: Row[]; visits: Row[]; proposals: Row[] }>("/api/funnel"),
-      api<Report>(`/api/report?competence=${competence}`),
-      api<{ plans: Plan[]; usage: Data["planUsage"] }>("/api/plans"),
-      api<{ charges: Row[] }>("/api/charges"),
-    ]);
-    data = {
-      people: people.people,
-      properties: properties.properties,
-      contracts: contracts.contracts,
-      rentCharges: rent.rentCharges,
-      payouts: payouts.payouts,
-      inspections: inspections.inspections,
-      tickets: tickets.tickets,
-      leads: funnel.leads,
-      visits: funnel.visits,
-      proposals: funnel.proposals,
-      report,
-      plans: plans.plans,
-      planUsage: plans.usage,
-      charges: charges.charges,
-    };
+
+  async function reload(): Promise<void> {
+    const seq = ++reloadSeq;
+    reloading = true;
+    try {
+      const [
+        people,
+        properties,
+        contracts,
+        rent,
+        payouts,
+        inspections,
+        tickets,
+        funnel,
+        report,
+        plans,
+        charges,
+      ] = await Promise.all([
+        api<{ people: Row[] }>("/api/people"),
+        api<{ properties: Row[] }>("/api/properties"),
+        api<{ contracts: Row[] }>("/api/contracts"),
+        api<{ rentCharges: Row[] }>(
+          `/api/rent-charges?competence=${competence}`,
+        ),
+        api<{ payouts: Row[] }>(`/api/payouts?competence=${competence}`),
+        api<{ inspections: Data["inspections"] }>("/api/inspections"),
+        api<{ tickets: Row[] }>("/api/tickets"),
+        api<{ leads: Row[]; visits: Row[]; proposals: Row[] }>("/api/funnel"),
+        api<Report>(`/api/report?competence=${competence}`),
+        api<{ plans: Plan[]; usage: Data["planUsage"] }>("/api/plans"),
+        api<{ charges: Row[] }>("/api/charges"),
+      ]);
+      if (seq !== reloadSeq) return;
+      data = {
+        people: people.people,
+        properties: properties.properties,
+        contracts: contracts.contracts,
+        rentCharges: rent.rentCharges,
+        payouts: payouts.payouts,
+        inspections: inspections.inspections,
+        tickets: tickets.tickets,
+        leads: funnel.leads,
+        visits: funnel.visits,
+        proposals: funnel.proposals,
+        report,
+        plans: plans.plans,
+        planUsage: plans.usage,
+        charges: charges.charges,
+      };
+      loadError = "";
+    } catch (err) {
+      if (seq !== reloadSeq) return;
+      if (err instanceof ApiError && err.status === 401) {
+        me = null;
+        authMode = "login";
+        loadError = "";
+        return;
+      }
+      loadError = errorMessage(err);
+    } finally {
+      if (seq === reloadSeq) reloading = false;
+    }
   }
+
+  async function boot() {
+    booting = true;
+    loadError = "";
+    const params = new URLSearchParams(location.search);
+    const reset = params.get("reset");
+    if (reset) {
+      resetToken = reset;
+      authMode = "reset";
+      booting = false;
+      return;
+    }
+    try {
+      me = await api<Me>("/api/me");
+    } catch (err) {
+      me = null;
+      if (err instanceof ApiError && err.status === 401) {
+        // sem sessão: mostra a landing
+      } else {
+        loadError = errorMessage(err);
+      }
+      booting = false;
+      return;
+    }
+    await reload();
+    booting = false;
+  }
+
   async function setCompetence(next: string) {
     competence = next;
     await reload();
   }
+
   async function enter(next: Me) {
     me = next;
     authMode = null;
+    loadError = "";
     await reload();
   }
+
   async function logout() {
-    await post("/api/auth/logout", {});
+    try {
+      await post("/api/auth/logout", {});
+    } catch (err) {
+      notify(errorMessage(err), true);
+      return;
+    }
     me = null;
     section = "home";
+    confirmState = null;
+    checkout = null;
+    formStack.closeTop();
+    dismissToast();
   }
+
   function openCheckout(cfg: {
     title: string;
     maxCents: number;
@@ -168,64 +283,131 @@
       busy: false,
     };
   }
+
   async function submitCheckout() {
-    if (!checkout) return;
-    checkout.busy = true;
-    checkout.error = "";
+    if (!checkout || checkout.busy) return;
+    const current = checkout;
+    current.busy = true;
+    current.error = "";
     try {
-      const amountCents = Math.round(
-        Number(checkout.amount.replace(/\./g, "").replace(",", ".")) * 100,
-      );
-      checkout.result = await checkout.submit(
-        checkout.provider,
+      const amountCents = parseMoneyStrict(current.amount);
+      if (amountCents === null) throw new Error(t("Valor inválido."));
+      current.result = await current.submit(
+        current.provider,
         amountCents,
-        Number(checkout.installments),
+        Number(current.installments),
       );
       await reload();
-      const fresh = await api<Me>("/api/me");
-      me = fresh;
+      try {
+        me = await api<Me>("/api/me");
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) {
+          me = null;
+          authMode = "login";
+        } else if (current) {
+          current.error =
+            t("Cobrança gerada, mas a conta não atualizou:") +
+            " " +
+            errorMessage(err);
+        }
+      }
     } catch (err) {
-      checkout.error =
-        err instanceof Error ? err.message : t("Algo falhou aqui dentro.");
+      if (checkout) checkout.error = errorMessage(err);
     } finally {
       if (checkout) checkout.busy = false;
     }
   }
-  const companyFields: Field[] = [
-    { key: "name", label: "Nome da imobiliária", required: true },
-    { key: "document", label: "CNPJ" },
-    { key: "phone", label: "Telefone" },
-    { key: "address", label: "Endereço" },
-    {
-      key: "adminFeeBp",
-      label: "Taxa de administração padrão (%)",
-      type: "percent",
-    },
-    { key: "fineBp", label: "Multa por atraso (%)", type: "percent" },
-    { key: "interestBp", label: "Juros de mora ao mês (%)", type: "percent" },
-    { key: "logo", label: "Logo da imobiliária", type: "photo" },
-  ];
-  onMount(async () => {
-    const params = new URLSearchParams(location.search);
-    const reset = params.get("reset");
-    if (reset) {
-      resetToken = reset;
-      authMode = "reset";
-      return;
-    }
-    try {
-      me = await api<Me>("/api/me");
-      await reload();
-    } catch {
-      me = null;
-    }
+
+  function openCompany() {
+    if (!me) return;
+    const company = { ...me.company };
+    formStack.open({
+      title: t("Imobiliária"),
+      fields: (): Field[] => [
+        { key: "name", label: "Nome da imobiliária", required: true },
+        {
+          key: "document",
+          label: "CNPJ",
+          mask: "document",
+          validate: (value) => cnpjError(value),
+        },
+        {
+          key: "phone",
+          label: "Telefone",
+          mask: "phone",
+          validate: (value) => phoneError(value),
+        },
+        { key: "address", label: "Endereço" },
+        {
+          key: "adminFeeBp",
+          label: "Taxa de administração padrão (%)",
+          type: "percent",
+          min: 0,
+          max: 50,
+        },
+        {
+          key: "fineBp",
+          label: "Multa por atraso (%)",
+          type: "percent",
+          min: 0,
+          max: 20,
+        },
+        {
+          key: "interestBp",
+          label: "Juros de mora ao mês (%)",
+          type: "percent",
+          min: 0,
+          max: 20,
+        },
+        { key: "logo", label: "Logo da imobiliária", type: "photo" },
+      ],
+      initial: company,
+      submit: async (values) => {
+        const result = await put<{ company: Me["company"] }>(
+          "/api/company",
+          values,
+        );
+        if (me) me = { ...me, company: result.company };
+        notify(t("Imobiliária salva."));
+        await reload();
+        return String(result.company.id);
+      },
+    });
+  }
+
+  function pickSearch(next: Section, term: string) {
+    section = next;
+    searchSeed = { section: next, term, nonce: ++searchNonce };
+  }
+
+  async function confirmExecute() {
+    const pending = confirmState;
+    if (!pending) return;
+    await pending.action();
+    notify(t("Pronto."));
+  }
+
+  onMount(() => {
+    void boot();
   });
   const sectionLabel = $derived(NAV.find((n) => n.id === section)?.label ?? "");
 </script>
 
-<svelte:window bind:scrollY={pageY} />
-
-{#if authMode}
+{#if booting}
+  <div class="boot" role="status" aria-live="polite">
+    <Logo size={24} />
+    <span>{t("Carregando…")}</span>
+  </div>
+{:else if loadError && !me}
+  <div class="boot error" role="alert">
+    <Logo size={24} />
+    <strong>{t("Não foi possível carregar a conta.")}</strong>
+    <p class="muted">{loadError}</p>
+    <button type="button" class="btn btn-primary" onclick={() => boot()}
+      >{t("Tentar de novo")}</button
+    >
+  </div>
+{:else if authMode}
   <Auth
     mode={authMode}
     {resetToken}
@@ -245,17 +427,14 @@
       {locale}
       {setLocale}
       onCta={runCta}
-      onCompany={() => (companyForm = true)}
+      onCompany={openCompany}
       onLogout={logout}
+      onPick={pickSearch}
     />
-    <nav
-      class="crumbs"
-      class:collapsed={crumbsCollapsed}
-      aria-label={t("Contexto")}
-    >
+    <nav class="crumbs" aria-label={t("Contexto")}>
       <ol>
         <li>
-          <button class="crumb" onclick={() => (section = "home")}
+          <button type="button" class="crumb" onclick={() => (section = "home")}
             >{me.company.name}</button
           >
         </li>
@@ -263,15 +442,29 @@
         <li><h1 aria-current="page">{t(sectionLabel)}</h1></li>
         <li aria-hidden="true"><ChevronRight size={13} /></li>
         <li>
-          <button class="crumb crumb-exc" onclick={() => (section = "home")}>
+          <button
+            type="button"
+            class="crumb crumb-exc"
+            onclick={() => (section = "home")}
+          >
             <span class="dot" class:err={exceptions > 0}></span>
             {exceptions > 0 ? t("Exceções do dia") : t("Sem exceções hoje")}
           </button>
         </li>
       </ol>
-      <span class="crumb-comp muted">{competenceLabel(competence)}</span>
+      <span class="crumb-comp muted" aria-live="polite"
+        >{reloading ? t("Atualizando…") : competenceLabel(competence)}</span
+      >
     </nav>
-    <main class="content">
+    {#if loadError}
+      <div class="load-error" role="alert">
+        <span>{t("Não foi possível atualizar os dados.")} {loadError}</span>
+        <button type="button" class="btn" onclick={() => reload()}
+          >{t("Tentar de novo")}</button
+        >
+      </div>
+    {/if}
+    <main class="content" aria-busy={reloading}>
       {#if section === "home" || section === "report" || section === "plan"}
         <Home
           {section}
@@ -290,6 +483,7 @@
           {t}
           {reload}
           {notify}
+          seed={searchSeed}
           go={(next) => (section = next as Section)}
           confirmAction={(msg, action) => (confirmState = { msg, action })}
         />
@@ -304,6 +498,7 @@
           {competence}
           {setCompetence}
           {openCheckout}
+          seed={searchSeed}
           confirmAction={(msg, action) => (confirmState = { msg, action })}
         />
       {:else if section === "payouts"}
@@ -315,6 +510,8 @@
           {notify}
           {competence}
           {setCompetence}
+          seed={searchSeed}
+          confirmAction={(msg, action) => (confirmState = { msg, action })}
         />
       {:else if section === "inspections" || section === "tickets"}
         <Ops
@@ -324,78 +521,36 @@
           {t}
           {reload}
           {notify}
+          seed={searchSeed}
           confirmAction={(msg, action) => (confirmState = { msg, action })}
         />
       {:else if section === "funnel"}
-        <Funnel {ctaTick} {data} {t} {reload} {notify} />
+        <Funnel
+          {ctaTick}
+          {data}
+          {t}
+          {reload}
+          {notify}
+          seed={searchSeed}
+          confirmAction={(msg, action) => (confirmState = { msg, action })}
+        />
       {/if}
     </main>
     <BottomBar bind:section {t} />
   </div>
+  <FormHost stack={formStack} {t} />
 {/if}
 
-{#if companyForm && me}
-  <FormModal
-    title={t("Imobiliária")}
-    fields={companyFields}
-    initial={{ ...me.company }}
-    submitLabel={t("Salvar")}
+{#if confirmState && me}
+  <ConfirmDialog
+    msg={confirmState.msg}
     {t}
-    onclose={() => (companyForm = false)}
-    onsubmit={async (values) => {
-      const result = await put<{ company: Me["company"] }>(
-        "/api/company",
-        values,
-      );
-      if (me) me = { ...me, company: result.company };
-      notify(t("Imobiliária salva."));
-      await reload();
-    }}
+    onclose={() => (confirmState = null)}
+    onconfirm={confirmExecute}
   />
 {/if}
 
-{#if confirmState}
-  <div
-    class="overlay"
-    role="presentation"
-    onclick={() => (confirmState = null)}
-  >
-    <div
-      class="modal confirm"
-      role="alertdialog"
-      aria-modal="true"
-      onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => e.key === "Escape" && (confirmState = null)}
-      tabindex="-1"
-    >
-      <h2>{confirmState.msg}</h2>
-      <div class="modal-foot">
-        <button class="btn btn-ghost" onclick={() => (confirmState = null)}
-          >{t("Voltar")}</button
-        >
-        <button
-          class="btn btn-primary"
-          onclick={async () => {
-            try {
-              await confirmState?.action();
-              notify(t("Pronto."));
-            } catch (err) {
-              notify(
-                err instanceof Error
-                  ? err.message
-                  : t("Algo falhou aqui dentro."),
-                true,
-              );
-            }
-            confirmState = null;
-          }}>{t("Confirmar")}</button
-        >
-      </div>
-    </div>
-  </div>
-{/if}
-
-{#if checkout}
+{#if checkout && me}
   <CheckoutModal
     bind:checkout
     {t}
@@ -403,25 +558,61 @@
     onclose={() => (checkout = null)}
   />
 {/if}
-{#if toast}
-  <div class="toast" class:error={toast.error} role="status">
-    <span>{toast.msg}</span>
-    {#if toast.action}
-      <button
-        class="toast-action"
-        onclick={() => {
-          toast?.action?.();
-          toast = null;
-        }}>{toast.actionLabel}</button
+
+<div class="toast-region" aria-live="polite" aria-atomic="true">
+  {#if toast}
+    <div class="toast-wrap">
+      <div
+        class="toast {toast.level}"
+        role={toast.level === "error" ? "alert" : "status"}
       >
-    {/if}
-  </div>
-{/if}
+        <span class="toast-msg">{toast.msg}</span>
+        {#if toast.action}
+          <button
+            type="button"
+            class="toast-action"
+            onclick={() => {
+              const run = toast?.action;
+              dismissToast();
+              run?.();
+            }}>{toast.actionLabel}</button
+          >
+        {/if}
+        <button
+          type="button"
+          class="toast-close"
+          aria-label={t("Dispensar aviso")}
+          onclick={dismissToast}
+        >
+          <X size={14} aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  {/if}
+</div>
 
 <style>
   .shell {
     min-height: 100vh;
     background: var(--bg);
+  }
+  .boot {
+    min-height: 100vh;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 12px;
+    padding: 24px;
+    text-align: center;
+    color: var(--muted);
+  }
+  .boot.error strong {
+    color: var(--text);
+    font-size: 16px;
+  }
+  .boot.error p {
+    margin: 0;
+    max-width: 44ch;
   }
   .crumbs {
     display: flex;
@@ -433,16 +624,6 @@
     overflow: hidden;
     border-bottom: 1px solid var(--border);
     background: var(--surface-alt);
-    transition:
-      height 200ms ease,
-      opacity 200ms ease,
-      visibility 200ms;
-  }
-  /* Rolou, a barra recolhe e sai do tab e da leitura junto (visibility) */
-  .crumbs.collapsed {
-    height: 0;
-    opacity: 0;
-    visibility: hidden;
   }
   .crumbs ol {
     display: flex;
@@ -489,32 +670,23 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
-  .toast {
+  .load-error {
     display: flex;
     align-items: center;
-    gap: 14px;
-  }
-  .toast-action {
-    background: none;
-    border: 0;
-    font: inherit;
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    color: #fff;
-    white-space: nowrap;
-    cursor: pointer;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 12px 24px 0;
+    padding: 10px 14px;
+    border: 1px solid #e4b7b2;
+    border-radius: var(--r);
+    background: #fbeeec;
+    color: var(--err);
   }
   .content {
     padding: 20px 24px 40px;
     max-width: 1440px;
     margin: 0 auto;
-  }
-  .confirm {
-    width: min(520px, 100%);
-  }
-  .confirm h2 {
-    font-size: 15px;
   }
   @media (max-width: 720px) {
     .crumbs {
@@ -527,6 +699,9 @@
     }
     .crumbs h1 {
       font-size: 16px;
+    }
+    .load-error {
+      margin: 10px 14px 0;
     }
     .content {
       padding: 14px 14px 92px;

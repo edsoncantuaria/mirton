@@ -1,13 +1,24 @@
 <script lang="ts">
   import { ChevronLeft, ChevronRight } from "lucide-svelte";
+  import { tick } from "svelte";
+  import { pushLayer } from "../layers";
   import { dateBR } from "../ui";
 
   let {
     value = $bindable(""),
     label = "",
     invalid = false,
-  }: { value?: string; label?: string; invalid?: boolean } = $props();
+    onchange,
+  }: {
+    value?: string;
+    label?: string;
+    invalid?: boolean;
+    onchange?: (value: string) => void;
+  } = $props();
   let open = $state(false);
+  let triggerEl: HTMLButtonElement | undefined = $state();
+  let calendarEl: HTMLDivElement | undefined = $state();
+  let pos = $state({ top: 0, left: 0, maxHeight: 300 });
   const base = $derived(
     /^\d{4}-\d{2}-\d{2}$/.test(value)
       ? new Date(`${value}T12:00:00Z`)
@@ -15,11 +26,47 @@
   );
   let viewYear = $state(0);
   let viewMonth = $state(0);
+
+  function portal(node: HTMLElement) {
+    document.body.appendChild(node);
+    return {
+      destroy() {
+        node.remove();
+      },
+    };
+  }
+
+  function updatePosition() {
+    if (!triggerEl || !calendarEl) return;
+    const rect = triggerEl.getBoundingClientRect();
+    const margin = 8;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const width = 252;
+    let left = rect.left;
+    if (left + width > vw - margin) left = vw - margin - width;
+    if (left < margin) left = margin;
+    const height = Math.min(calendarEl.scrollHeight || 270, 320);
+    const below = vh - rect.bottom - margin - 4;
+    const above = rect.top - margin - 4;
+    const up = below < height && above > below;
+    const top = up
+      ? Math.max(margin, rect.top - Math.min(height, above) - 4)
+      : rect.bottom + 4;
+    const maxHeight = Math.max(140, Math.min(320, up ? above : below));
+    pos = { top, left, maxHeight };
+  }
+
   function toggle() {
+    if (open) {
+      open = false;
+      return;
+    }
     viewYear = base.getUTCFullYear();
     viewMonth = base.getUTCMonth();
-    open = !open;
+    open = true;
   }
+
   const days = $derived.by(() => {
     const first = new Date(Date.UTC(viewYear, viewMonth, 1));
     const start = first.getUTCDay();
@@ -43,39 +90,75 @@
     viewYear = next.getUTCFullYear();
     viewMonth = next.getUTCMonth();
   }
+  function pick(day: string) {
+    value = day;
+    open = false;
+    onchange?.(day);
+  }
+
+  $effect(() => {
+    if (!open) return;
+    const off = pushLayer(() => (open = false));
+    let raf = 0;
+    const schedule = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(updatePosition);
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (triggerEl?.contains(target) || calendarEl?.contains(target)) return;
+      open = false;
+    };
+    tick().then(schedule);
+    window.addEventListener("resize", schedule);
+    window.addEventListener("scroll", schedule, true);
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => {
+      off();
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("scroll", schedule, true);
+      document.removeEventListener("pointerdown", onPointerDown, true);
+    };
+  });
 </script>
 
 <div class="date-wrap">
   <button
+    bind:this={triggerEl}
     type="button"
     class="input date-btn"
     class:invalid
     aria-label={label}
+    aria-haspopup="dialog"
+    aria-expanded={open}
     onclick={toggle}
-    onblur={() => setTimeout(() => (open = false), 180)}
   >
     {value ? dateBR(value) : "dd/mm/aaaa"}
   </button>
   {#if open}
-    <div class="calendar">
+    <div
+      bind:this={calendarEl}
+      class="calendar"
+      role="dialog"
+      aria-label={label}
+      style:top={`${pos.top}px`}
+      style:left={`${pos.left}px`}
+      style:max-height={`${pos.maxHeight}px`}
+      use:portal
+    >
       <div class="cal-head">
         <button
           type="button"
           aria-label="Mês anterior"
-          onmousedown={(e) => {
-            e.preventDefault();
-            shift(-1);
-          }}><ChevronLeft size={16} aria-hidden="true" /></button
+          onclick={() => shift(-1)}
         >
+          <ChevronLeft size={16} aria-hidden="true" />
+        </button>
         <strong>{monthName}</strong>
-        <button
-          type="button"
-          aria-label="Próximo mês"
-          onmousedown={(e) => {
-            e.preventDefault();
-            shift(1);
-          }}><ChevronRight size={16} aria-hidden="true" /></button
-        >
+        <button type="button" aria-label="Próximo mês" onclick={() => shift(1)}>
+          <ChevronRight size={16} aria-hidden="true" />
+        </button>
       </div>
       <div class="cal-grid dow">
         {#each ["d", "s", "t", "q", "q", "s", "s"] as d, i (i)}<span>{d}</span
@@ -87,11 +170,7 @@
             <button
               type="button"
               class:selected={day === value}
-              onmousedown={(e) => {
-                e.preventDefault();
-                value = day;
-                open = false;
-              }}
+              onclick={() => pick(day)}
             >
               {Number(day.slice(8))}
             </button>
@@ -115,15 +194,28 @@
     font-variant-numeric: tabular-nums;
   }
   .calendar {
-    position: absolute;
-    z-index: 60;
-    top: calc(100% + 4px);
-    left: 0;
+    position: fixed;
+    z-index: 520;
     width: 252px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--r);
     padding: 10px;
+    box-shadow: 0 6px 18px rgba(33, 26, 22, 0.14);
+    animation: menu-settle 160ms var(--ease-natural);
+    transform-origin: top;
+  }
+  @keyframes menu-settle {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
   .cal-head {
     display: flex;
@@ -140,9 +232,6 @@
     border-radius: var(--r);
     cursor: pointer;
     color: var(--text);
-    transition:
-      background-color 140ms ease,
-      border-color 140ms ease;
   }
   .cal-head button:hover {
     background: var(--surface-alt);
@@ -170,7 +259,7 @@
     font-variant-numeric: tabular-nums;
   }
   .cal-grid button:hover {
-    background: var(--bg);
+    background: var(--surface-alt);
   }
   .cal-grid button.selected {
     background: var(--text);

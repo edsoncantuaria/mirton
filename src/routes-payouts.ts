@@ -27,7 +27,8 @@ export function payoutRoutes(app: App): void {
        po.competence, po.gross_cents AS grossCents, po.admin_fee_bp AS adminFeeBp,
        po.admin_fee_cents AS adminFeeCents, po.deductions_cents AS deductionsCents,
        po.net_cents AS netCents, po.status, po.paid_at AS paidAt, po.notes,
-       o.name AS ownerName, o.pix_key AS ownerPixKey, p.code AS propertyCode,
+       o.name AS ownerName, o.pix_key AS ownerPixKey, o.phone AS ownerPhone,
+       p.code AS propertyCode,
        p.title AS propertyTitle
        FROM payouts po JOIN people o ON o.id = po.owner_id
        JOIN contracts ct ON ct.id = po.contract_id

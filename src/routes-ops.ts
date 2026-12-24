@@ -74,13 +74,16 @@ export function opsRoutes(app: App): void {
     const input = await body<Record<string, unknown>>(c);
     const propertyId = optionalText(input.propertyId, 80);
     ownRow(c, "properties", "id", propertyId, "esse imóvel");
+    const contractId = optionalText(input.contractId, 80);
+    if (contractId) ownRow(c, "contracts", "id", contractId, "esse contrato");
     const heldOn = optionalText(input.heldOn, 10) || todaySP();
     if (!isDate(heldOn)) throw new HttpError(400, "A data não fecha.");
     deps(c).db.run(
-      `UPDATE inspections SET property_id = ?, kind = ?, held_on = ?,
-       inspector = ?, status = ?, photo = ?, notes = ?
+      `UPDATE inspections SET property_id = ?, contract_id = ?, kind = ?,
+       held_on = ?, inspector = ?, status = ?, photo = ?, notes = ?
        WHERE id = ? AND company_id = ?`,
       propertyId,
+      contractId || null,
       requireChoice(input.kind ?? "entry", "o tipo de vistoria", [
         "entry",
         "exit",
@@ -221,6 +224,16 @@ export function opsRoutes(app: App): void {
       input.description,
       input.openedOn,
       input.doneOn,
+      ticketId,
+      session(c).companyId,
+    );
+    return c.json({ ok: true });
+  });
+  app.delete("/api/tickets/:id", (c: Ctx) => {
+    const ticketId = param(c, "id");
+    ownRow(c, "tickets", "id", ticketId, "esse chamado");
+    deps(c).db.run(
+      "DELETE FROM tickets WHERE id = ? AND company_id = ?",
       ticketId,
       session(c).companyId,
     );

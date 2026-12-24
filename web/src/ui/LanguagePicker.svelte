@@ -3,6 +3,7 @@
   import flagBr from "../assets/flags/br.svg";
   import flagUs from "../assets/flags/us.svg";
   import flagEs from "../assets/flags/es.svg";
+  import { pushLayer } from "../layers";
 
   let {
     value,
@@ -25,19 +26,23 @@
     options.find((o) => o.value === value) ?? options[0],
   );
 
-  function closeOutside(e: MouseEvent) {
+  function closeOutside(e: PointerEvent) {
     if (rootEl && !rootEl.contains(e.target as Node)) open = false;
-  }
-  function onKey(e: KeyboardEvent) {
-    if (e.key === "Escape") open = false;
   }
   function pick(v: string) {
     onchange(v);
     open = false;
   }
+  $effect(() => {
+    if (!open) return;
+    const off = pushLayer(() => (open = false));
+    document.addEventListener("pointerdown", closeOutside, true);
+    return () => {
+      off();
+      document.removeEventListener("pointerdown", closeOutside, true);
+    };
+  });
 </script>
-
-<svelte:window onclick={closeOutside} onkeydown={onKey} />
 
 <div class="lang-picker" bind:this={rootEl}>
   <button

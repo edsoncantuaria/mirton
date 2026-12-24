@@ -1,16 +1,22 @@
 <script lang="ts">
+  import { MessageCircle, Phone, Plus } from "lucide-svelte";
   import { onCta } from "./cta.svelte";
-  import { del, post, put } from "./api";
+  import { del } from "./api";
+  import { createFormStack } from "./form-stack.svelte";
+  import { personSpec, propertySpec } from "./forms";
   import {
+    CONTRACT_STATUS,
     PERSON_KINDS,
     PROPERTY_KINDS,
     PROPERTY_STATUS,
     labelOf,
     statusDot,
   } from "./labels";
-  import type { Data, Field, Row } from "./types";
+  import { onlyDigits, telHref, whatsappHref } from "./masks";
+  import type { Data, Notify, Row, SearchSeed } from "./types";
   import { dateBR, initials, money } from "./ui";
-  import FormModal from "./ui/FormModal.svelte";
+  import Drawer from "./ui/Drawer.svelte";
+  import FormHost from "./ui/FormHost.svelte";
   import Select from "./ui/Select.svelte";
 
   let {
@@ -22,134 +28,165 @@
     notify,
     go,
     confirmAction,
+    seed = null,
   }: {
     ctaTick: number;
     section: "properties" | "people";
     data: Data;
     t: (s: string) => string;
     reload: () => Promise<void>;
-    notify: (
-      msg: string,
-      error?: boolean,
-      action?: { label: string; run: () => void },
-    ) => void;
+    notify: Notify;
     go: (section: string) => void;
     confirmAction: (msg: string, action: () => Promise<void>) => void;
+    seed?: SearchSeed | null;
   } = $props();
+
+  const stack = createFormStack();
+  const ctx = () => ({
+    t,
+    getData: () => data,
+    reload,
+    notify,
+    stack,
+    go,
+  });
+
   onCta(
     () => ctaTick,
-    () => (section === "properties" ? propertyForm() : personForm()),
+    () => openCurrent(),
   );
 
   let search = $state("");
   let statusFilter = $state("all");
-  let selected = $state<Row | null>(null);
-  let form = $state<{
-    title: string;
-    fields: Field[];
-    initial: Row;
-    submit: (v: Record<string, string | number>) => Promise<void>;
-  } | null>(null);
+  let roleFilter = $state("all");
+  let selectedId = $state<string | null>(null);
+  let appliedSeed = -1;
 
-  const owners = $derived(data.people.filter((p) => p.kind === "owner"));
-  const properties = $derived(
-    data.properties.filter(
-      (p) =>
-        (statusFilter === "all" || p.status === statusFilter) &&
-        `${p.code} ${p.title} ${p.neighborhood} ${p.city} ${p.ownerName ?? ""}`
-          .toLowerCase()
-          .includes(search.toLowerCase()),
-    ),
-  );
-  const people = $derived(
-    data.people.filter((p) =>
-      `${p.name} ${p.document} ${p.email} ${p.phone}`
-        .toLowerCase()
-        .includes(search.toLowerCase()),
-    ),
-  );
+  $effect(() => {
+    if (section === "properties" || section === "people") selectedId = null;
+  });
 
-  function propertyForm(row?: Row) {
-    form = {
-      title: row ? t("Editar o imóvel") : t("Cadastrar um imóvel"),
-      fields: [
-        { key: "code", label: "Código", required: true },
-        { key: "title", label: "Título", required: true },
-        { key: "kind", label: "Tipo", type: "select", options: PROPERTY_KINDS },
-        {
-          key: "status",
-          label: "Estado",
-          type: "select",
-          options: PROPERTY_STATUS,
-        },
-        {
-          key: "ownerId",
-          label: "Proprietário",
-          type: "select",
-          options: [
-            { value: "", label: "Escolher depois" },
-            ...owners.map((o) => ({
-              value: String(o.id),
-              label: String(o.name),
-            })),
-          ],
-        },
-        { key: "address", label: "Endereço" },
-        { key: "neighborhood", label: "Bairro" },
-        { key: "city", label: "Cidade" },
-        { key: "state", label: "UF" },
-        { key: "zip", label: "CEP" },
-        { key: "bedrooms", label: "Quartos", type: "int" },
-        { key: "bathrooms", label: "Banheiros", type: "int" },
-        { key: "parking", label: "Vagas", type: "int" },
-        { key: "areaM2", label: "Área (m²)", type: "int" },
-        { key: "rentCents", label: "Aluguel anunciado (R$)", type: "money" },
-        { key: "condoFeeCents", label: "Condomínio (R$)", type: "money" },
-        { key: "iptuCents", label: "IPTU mensal (R$)", type: "money" },
-        {
-          key: "features",
-          label: "Características",
-          hint: "Separar por vírgula: portaria, varanda, mobiliado",
-        },
-        { key: "photo", label: "Foto do imóvel", type: "photo" },
-        { key: "description", label: "Descrição", type: "textarea" },
-      ],
-      initial: row ?? { kind: "apartamento", status: "available", ownerId: "" },
-      submit: async (values) => {
-        if (row) await put(`/api/properties/${row.id}`, values);
-        else await post("/api/properties", values);
-        notify(t("Imóvel salvo."), false, {
-          label: t("Ver contratos"),
-          run: () => go("contracts"),
-        });
-        await reload();
-      },
-    };
+  $effect(() => {
+    if (seed && seed.nonce !== appliedSeed && seed.section === section) {
+      appliedSeed = seed.nonce;
+      search = seed.term;
+    }
+  });
+
+  function openCurrent() {
+    if (section === "properties") openProperty();
+    else openPerson();
   }
-  function personForm(row?: Row) {
-    form = {
-      title: row ? t("Editar a pessoa") : t("Cadastrar uma pessoa"),
-      fields: [
-        { key: "kind", label: "Papel", type: "select", options: PERSON_KINDS },
-        { key: "name", label: "Nome", required: true },
-        { key: "document", label: "CPF/CNPJ" },
-        { key: "email", label: "E-mail" },
-        { key: "phone", label: "Telefone" },
-        { key: "pixKey", label: "Chave Pix do repasse" },
-        { key: "photo", label: "Foto", type: "photo" },
-        { key: "notes", label: "Observações", type: "textarea" },
-      ],
-      initial: row ?? { kind: "owner" },
-      submit: async (values) => {
-        if (row) await put(`/api/people/${row.id}`, values);
-        else await post("/api/people", values);
-        notify(t("Pessoa salva."), false, {
-          label: t("Ver contratos"),
-          run: () => go("contracts"),
-        });
-        await reload();
-      },
-    };
+  function openProperty(row?: Row) {
+    void stack.open(propertySpec(ctx(), row));
+  }
+  function openPerson(row?: Row, kind = "owner") {
+    void stack.open(personSpec(ctx(), kind, row));
+  }
+
+  const properties = $derived.by(() => {
+    const q = search.trim().toLowerCase();
+    const digits = onlyDigits(q);
+    return data.properties.filter((p) => {
+      if (statusFilter !== "all" && p.status !== statusFilter) return false;
+      const text =
+        `${p.code} ${p.title} ${p.neighborhood} ${p.city} ${p.ownerName ?? ""}`.toLowerCase();
+      return (
+        text.includes(q) ||
+        (digits.length >= 2 && onlyDigits(String(p.zip ?? "")).includes(digits))
+      );
+    });
+  });
+  const people = $derived.by(() => {
+    const q = search.trim().toLowerCase();
+    const digits = onlyDigits(q);
+    return data.people.filter((p) => {
+      if (roleFilter !== "all" && p.kind !== roleFilter) return false;
+      const text =
+        `${p.name} ${p.email} ${p.phone ?? ""} ${p.document ?? ""}`.toLowerCase();
+      return (
+        text.includes(q) ||
+        (digits.length >= 2 &&
+          (onlyDigits(String(p.document ?? "")).includes(digits) ||
+            onlyDigits(String(p.phone ?? "")).includes(digits)))
+      );
+    });
+  });
+  const selectedProperty = $derived(
+    section === "properties"
+      ? (data.properties.find((p) => String(p.id) === selectedId) ?? null)
+      : null,
+  );
+  const selectedPerson = $derived(
+    section === "people"
+      ? (data.people.find((p) => String(p.id) === selectedId) ?? null)
+      : null,
+  );
+  const propertyContracts = $derived(
+    selectedProperty
+      ? data.contracts.filter(
+          (c) => String(c.propertyId) === String(selectedProperty.id),
+        )
+      : [],
+  );
+  const propertyInspections = $derived(
+    selectedProperty
+      ? data.inspections.filter(
+          (i) => String(i.propertyId) === String(selectedProperty.id),
+        )
+      : [],
+  );
+  const propertyTickets = $derived(
+    selectedProperty
+      ? data.tickets.filter(
+          (i) => String(i.propertyId) === String(selectedProperty.id),
+        )
+      : [],
+  );
+  const personContracts = $derived(
+    selectedPerson
+      ? data.contracts.filter(
+          (c) =>
+            String(c.ownerId) === String(selectedPerson.id) ||
+            String(c.tenantId) === String(selectedPerson.id),
+        )
+      : [],
+  );
+  const personProperties = $derived(
+    selectedPerson
+      ? data.properties.filter(
+          (p) => String(p.ownerId) === String(selectedPerson.id),
+        )
+      : [],
+  );
+  const personPropertyIds = $derived([
+    ...personProperties.map((p) => String(p.id)),
+    ...personContracts.map((c) => String(c.propertyId)),
+  ]);
+  const personInspections = $derived(
+    selectedPerson
+      ? data.inspections.filter((i) =>
+          personPropertyIds.includes(String(i.propertyId)),
+        )
+      : [],
+  );
+  const personTickets = $derived(
+    selectedPerson
+      ? data.tickets.filter((ticket) =>
+          personPropertyIds.includes(String(ticket.propertyId)),
+        )
+      : [],
+  );
+  function clearFilters() {
+    search = "";
+    statusFilter = "all";
+    roleFilter = "all";
+  }
+  function askDelete(message: string, run: () => Promise<void>) {
+    confirmAction(message, async () => {
+      await run();
+      selectedId = null;
+    });
   }
 </script>
 
@@ -158,6 +195,7 @@
     <input
       class="input search"
       placeholder={t("Buscar por código, título, bairro…")}
+      aria-label={t("Buscar por código, título, bairro…")}
       bind:value={search}
     />
     <Select
@@ -169,12 +207,36 @@
       label={t("Estado")}
     />
     <span class="spacer"></span>
+    <button type="button" class="btn" onclick={() => openProperty()}>
+      <Plus size={14} aria-hidden="true" />{t("Novo imóvel")}
+    </button>
   </div>
-  {#if properties.length === 0}
+  {#if data.properties.length === 0}
     <div class="empty">
       <strong>{t("Nenhum imóvel aqui ainda.")}</strong>{t(
         "Cadastre o primeiro imóvel da carteira.",
       )}
+      <div class="empty-action">
+        <button
+          type="button"
+          class="btn btn-primary"
+          onclick={() => openProperty()}
+          ><Plus size={14} aria-hidden="true" />{t(
+            "Cadastrar o primeiro imóvel",
+          )}</button
+        >
+      </div>
+    </div>
+  {:else if properties.length === 0}
+    <div class="empty">
+      <strong>{t("Nenhum imóvel com esses filtros.")}</strong>{t(
+        "Ajuste a busca ou o estado para ver a carteira.",
+      )}
+      <div class="empty-action">
+        <button type="button" class="btn" onclick={clearFilters}
+          >{t("Limpar filtros")}</button
+        >
+      </div>
     </div>
   {:else}
     <div class="table-wrap">
@@ -191,8 +253,9 @@
         <tbody>
           {#each properties as p (p.id)}
             <tr
-              class:selected={selected?.id === p.id}
-              onclick={() => (selected = p)}
+              class:clickable={true}
+              class:selected={selectedId === p.id}
+              onclick={() => (selectedId = String(p.id))}
             >
               <td
                 ><div class="cell-main">
@@ -226,85 +289,51 @@
       </table>
     </div>
   {/if}
-  {#if selected && section === "properties"}
-    <section class="detail">
-      <div class="detail-head">
-        <div>
-          <h3>{selected.code} · {selected.title}</h3>
-          <span class="muted">{selected.address}</span>
-        </div>
-        <button
-          class="icon-btn"
-          aria-label={t("Fechar")}
-          onclick={() => (selected = null)}>×</button
-        >
-      </div>
-      <dl class="detail-grid">
-        <div>
-          <dt>{t("Proprietário")}</dt>
-          <dd>{selected.ownerName ?? "—"}</dd>
-        </div>
-        <div>
-          <dt>{t("Aluguel anunciado")}</dt>
-          <dd>{money(selected.rentCents)}</dd>
-        </div>
-        <div>
-          <dt>{t("Condomínio")}</dt>
-          <dd>{money(selected.condoFeeCents)}</dd>
-        </div>
-        <div>
-          <dt>{t("IPTU mensal")}</dt>
-          <dd>{money(selected.iptuCents)}</dd>
-        </div>
-        <div>
-          <dt>{t("Quartos / banhos / vagas")}</dt>
-          <dd>
-            {selected.bedrooms} / {selected.bathrooms} / {selected.parking}
-          </dd>
-        </div>
-        <div>
-          <dt>{t("Vago desde")}</dt>
-          <dd>{selected.vacantSince ? dateBR(selected.vacantSince) : "—"}</dd>
-        </div>
-        <div>
-          <dt>{t("Características")}</dt>
-          <dd>{selected.features || "—"}</dd>
-        </div>
-        <div>
-          <dt>{t("Descrição")}</dt>
-          <dd>{selected.description || "—"}</dd>
-        </div>
-      </dl>
-      <div class="detail-actions">
-        <button class="btn" onclick={() => propertyForm(selected ?? undefined)}
-          >{t("Editar")}</button
-        >
-        <button
-          class="btn"
-          onclick={() =>
-            confirmAction(t("Apagar esse imóvel?"), async () => {
-              await del(`/api/properties/${selected?.id}`);
-              selected = null;
-              await reload();
-            })}>{t("Apagar")}</button
-        >
-      </div>
-    </section>
-  {/if}
 {:else}
   <div class="toolbar">
     <input
       class="input search"
       placeholder={t("Buscar por nome, documento, e-mail…")}
+      aria-label={t("Buscar por nome, documento, e-mail…")}
       bind:value={search}
     />
+    <Select
+      bind:value={roleFilter}
+      options={[
+        { value: "all", label: t("Todos os papéis") },
+        ...PERSON_KINDS.map((o) => ({ ...o, label: t(o.label) })),
+      ]}
+      label={t("Papel")}
+    />
     <span class="spacer"></span>
+    <button type="button" class="btn" onclick={() => openPerson()}>
+      <Plus size={14} aria-hidden="true" />{t("Nova pessoa")}
+    </button>
   </div>
-  {#if people.length === 0}
+  {#if data.people.length === 0}
     <div class="empty">
       <strong>{t("Nenhuma pessoa aqui ainda.")}</strong>{t(
         "Cadastrar proprietários e inquilinos com foto.",
       )}
+      <div class="empty-action">
+        <button
+          type="button"
+          class="btn btn-primary"
+          onclick={() => openPerson()}
+          ><Plus size={14} aria-hidden="true" />{t(
+            "Cadastrar a primeira pessoa",
+          )}</button
+        >
+      </div>
+    </div>
+  {:else if people.length === 0}
+    <div class="empty">
+      <strong>{t("Nenhuma pessoa com esses filtros.")}</strong>
+      <div class="empty-action">
+        <button type="button" class="btn" onclick={clearFilters}
+          >{t("Limpar filtros")}</button
+        >
+      </div>
     </div>
   {:else}
     <div class="table-wrap">
@@ -318,8 +347,9 @@
         <tbody>
           {#each people as person (person.id)}
             <tr
-              class:selected={selected?.id === person.id}
-              onclick={() => (selected = person)}
+              class:clickable={true}
+              class:selected={selectedId === person.id}
+              onclick={() => (selectedId = String(person.id))}
             >
               <td
                 ><div class="cell-main">
@@ -353,67 +383,355 @@
       </table>
     </div>
   {/if}
-  {#if selected && section === "people"}
-    <section class="detail">
-      <div class="detail-head">
-        <div>
-          <h3>{selected.name}</h3>
-          <span class="muted">{t(labelOf(PERSON_KINDS, selected.kind))}</span>
-        </div>
-        <button
-          class="icon-btn"
-          aria-label={t("Fechar")}
-          onclick={() => (selected = null)}>×</button
-        >
-      </div>
-      <dl class="detail-grid">
-        <div>
-          <dt>{t("Documento")}</dt>
-          <dd>{selected.document || "—"}</dd>
-        </div>
-        <div>
-          <dt>{t("E-mail")}</dt>
-          <dd>{selected.email || "—"}</dd>
-        </div>
-        <div>
-          <dt>{t("Telefone")}</dt>
-          <dd>{selected.phone || "—"}</dd>
-        </div>
-        <div>
-          <dt>{t("Chave Pix do repasse")}</dt>
-          <dd>{selected.pixKey || "—"}</dd>
-        </div>
-        <div>
-          <dt>{t("Observações")}</dt>
-          <dd>{selected.notes || "—"}</dd>
-        </div>
-      </dl>
-      <div class="detail-actions">
-        <button class="btn" onclick={() => personForm(selected ?? undefined)}
-          >{t("Editar")}</button
-        >
-        <button
-          class="btn"
-          onclick={() =>
-            confirmAction(t("Apagar essa pessoa?"), async () => {
-              await del(`/api/people/${selected?.id}`);
-              selected = null;
-              await reload();
-            })}>{t("Apagar")}</button
-        >
-      </div>
-    </section>
-  {/if}
 {/if}
 
-{#if form}
-  <FormModal
-    title={form.title}
-    fields={form.fields}
-    initial={form.initial}
-    submitLabel={t("Salvar")}
+{#if selectedProperty}
+  <Drawer
+    title={`${selectedProperty.code} · ${selectedProperty.title}`}
+    subtitle={String(selectedProperty.address ?? "")}
     {t}
-    onclose={() => (form = null)}
-    onsubmit={form.submit}
-  />
+    onclose={() => (selectedId = null)}
+  >
+    {#if selectedProperty.photo}
+      <img
+        class="detail-photo"
+        src={String(selectedProperty.photo)}
+        alt={t("Foto do imóvel")}
+      />
+    {/if}
+    <dl class="detail-grid">
+      <div>
+        <dt>{t("Proprietário")}</dt>
+        <dd>{selectedProperty.ownerName ?? "—"}</dd>
+      </div>
+      <div>
+        <dt>{t("Aluguel anunciado")}</dt>
+        <dd>{money(selectedProperty.rentCents)}</dd>
+      </div>
+      <div>
+        <dt>{t("Condomínio")}</dt>
+        <dd>{money(selectedProperty.condoFeeCents)}</dd>
+      </div>
+      <div>
+        <dt>{t("IPTU mensal")}</dt>
+        <dd>{money(selectedProperty.iptuCents)}</dd>
+      </div>
+      <div>
+        <dt>{t("Quartos / banhos / vagas")}</dt>
+        <dd>
+          {selectedProperty.bedrooms} / {selectedProperty.bathrooms} / {selectedProperty.parking}
+        </dd>
+      </div>
+      <div>
+        <dt>{t("Área")}</dt>
+        <dd>{selectedProperty.areaM2} m²</dd>
+      </div>
+      <div>
+        <dt>{t("Tipo")}</dt>
+        <dd>{t(labelOf(PROPERTY_KINDS, selectedProperty.kind))}</dd>
+      </div>
+      <div>
+        <dt>{t("CEP")}</dt>
+        <dd>{selectedProperty.zip || "—"}</dd>
+      </div>
+      <div>
+        <dt>{t("Cidade / UF")}</dt>
+        <dd>
+          {[selectedProperty.city, selectedProperty.state]
+            .filter(Boolean)
+            .join(" / ") || "—"}
+        </dd>
+      </div>
+      <div>
+        <dt>{t("Vago desde")}</dt>
+        <dd>
+          {selectedProperty.vacantSince
+            ? dateBR(selectedProperty.vacantSince)
+            : "—"}
+        </dd>
+      </div>
+      <div>
+        <dt>{t("Características")}</dt>
+        <dd>{selectedProperty.features || "—"}</dd>
+      </div>
+      <div>
+        <dt>{t("Descrição")}</dt>
+        <dd>{selectedProperty.description || "—"}</dd>
+      </div>
+    </dl>
+    {#if propertyContracts.length}
+      <h4 class="history-title">{t("Contratos")}</h4>
+      <ul class="history">
+        {#each propertyContracts as contract (contract.id)}
+          <li>
+            <span
+              >{dateBR(contract.startDate)} – {dateBR(contract.endDate)} ·
+              {contract.tenantName}</span
+            >
+            <span class="chip"
+              ><span class="dot {statusDot(String(contract.status))}"></span>{t(
+                labelOf(CONTRACT_STATUS, contract.status),
+              )}</span
+            >
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    {#if propertyInspections.length}
+      <h4 class="history-title">{t("Vistorias")}</h4>
+      <ul class="history">
+        {#each propertyInspections as inspection (inspection.id)}
+          <li>
+            <span
+              >{dateBR(inspection.heldOn)} · {inspection.inspector || "—"}</span
+            >
+            <span class="muted">{inspection.items.length} {t("itens")}</span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    {#if propertyTickets.length}
+      <h4 class="history-title">{t("Manutenção")}</h4>
+      <ul class="history">
+        {#each propertyTickets as ticket (ticket.id)}
+          <li>
+            <span>{ticket.title}</span>
+            <span class="muted">{money(ticket.costCents)}</span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    <div class="detail-actions">
+      {#if propertyContracts.length}
+        <button
+          type="button"
+          class="btn"
+          onclick={() => {
+            selectedId = null;
+            go("contracts");
+          }}>{t("Ver contratos")}</button
+        >
+      {/if}
+      <button
+        type="button"
+        class="btn"
+        onclick={() => openProperty(selectedProperty ?? undefined)}
+        >{t("Editar")}</button
+      >
+      <button
+        type="button"
+        class="btn btn-danger"
+        onclick={() =>
+          askDelete(
+            t("Apagar esse imóvel? Registros em uso bloqueiam a exclusão."),
+            async () => {
+              await del(`/api/properties/${selectedId}`);
+              await reload();
+            },
+          )}>{t("Apagar")}</button
+      >
+    </div>
+  </Drawer>
+{:else if selectedPerson}
+  <Drawer
+    title={String(selectedPerson.name)}
+    subtitle={t(labelOf(PERSON_KINDS, selectedPerson.kind))}
+    {t}
+    onclose={() => (selectedId = null)}
+  >
+    {#if selectedPerson.photo}
+      <img
+        class="detail-photo small"
+        src={String(selectedPerson.photo)}
+        alt={String(selectedPerson.name)}
+      />
+    {/if}
+    <dl class="detail-grid">
+      <div>
+        <dt>{t("Documento")}</dt>
+        <dd>{selectedPerson.document || "—"}</dd>
+      </div>
+      <div>
+        <dt>{t("E-mail")}</dt>
+        <dd>
+          {#if selectedPerson.email}
+            <a href={`mailto:${selectedPerson.email}`}>{selectedPerson.email}</a
+            >
+          {:else}—{/if}
+        </dd>
+      </div>
+      <div>
+        <dt>{t("Telefone")}</dt>
+        <dd>{selectedPerson.phone || "—"}</dd>
+      </div>
+      <div>
+        <dt>{t("Chave Pix do repasse")}</dt>
+        <dd>{selectedPerson.pixKey || "—"}</dd>
+      </div>
+      <div class="wide">
+        <dt>{t("Observações")}</dt>
+        <dd>{selectedPerson.notes || "—"}</dd>
+      </div>
+    </dl>
+    {#if selectedPerson.phone}
+      <div class="contact-row">
+        <a
+          class="btn"
+          href={telHref(String(selectedPerson.phone))}
+          aria-label={t("Ligar")}
+        >
+          <Phone size={14} aria-hidden="true" />{t("Ligar")}
+        </a>
+        <a
+          class="btn"
+          href={whatsappHref(String(selectedPerson.phone))}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={t("WhatsApp")}
+        >
+          <MessageCircle size={14} aria-hidden="true" />{t("WhatsApp")}
+        </a>
+      </div>
+    {/if}
+    {#if personProperties.length}
+      <h4 class="history-title">{t("Imóveis do proprietário")}</h4>
+      <ul class="history">
+        {#each personProperties as property (property.id)}
+          <li>
+            <span>{property.code} · {property.title}</span>
+            <span class="muted">{money(property.rentCents)}</span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    {#if personContracts.length}
+      <h4 class="history-title">{t("Contratos")}</h4>
+      <ul class="history">
+        {#each personContracts as contract (contract.id)}
+          <li>
+            <span
+              >{contract.propertyCode} · {contract.propertyTitle} · {dateBR(
+                contract.startDate,
+              )} – {dateBR(contract.endDate)}</span
+            >
+            <span class="chip"
+              ><span class="dot {statusDot(String(contract.status))}"></span>{t(
+                labelOf(CONTRACT_STATUS, contract.status),
+              )}</span
+            >
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    {#if personInspections.length}
+      <h4 class="history-title">{t("Vistorias")}</h4>
+      <ul class="history">
+        {#each personInspections as inspection (inspection.id)}
+          <li>
+            <span
+              >{dateBR(inspection.heldOn)} · {inspection.inspector || "—"}</span
+            >
+            <span class="muted">{inspection.items.length} {t("itens")}</span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    {#if personTickets.length}
+      <h4 class="history-title">{t("Manutenção")}</h4>
+      <ul class="history">
+        {#each personTickets as ticket (ticket.id)}
+          <li>
+            <span>{ticket.title}</span>
+            <span class="muted">{money(ticket.costCents)}</span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    <div class="detail-actions">
+      {#if personContracts.length}
+        <button
+          type="button"
+          class="btn"
+          onclick={() => {
+            selectedId = null;
+            go("contracts");
+          }}>{t("Ver contratos")}</button
+        >
+      {/if}
+      <button
+        type="button"
+        class="btn"
+        onclick={() => openPerson(selectedPerson ?? undefined)}
+        >{t("Editar")}</button
+      >
+      <button
+        type="button"
+        class="btn btn-danger"
+        onclick={() =>
+          askDelete(
+            t("Apagar essa pessoa? Registros em uso bloqueiam a exclusão."),
+            async () => {
+              await del(`/api/people/${selectedId}`);
+              await reload();
+            },
+          )}>{t("Apagar")}</button
+      >
+    </div>
+  </Drawer>
 {/if}
+
+<FormHost {stack} {t} />
+
+<style>
+  .empty-action {
+    margin-top: 12px;
+    display: flex;
+    justify-content: center;
+  }
+  .detail-photo {
+    width: 100%;
+    max-height: 220px;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    margin-bottom: 12px;
+    display: block;
+  }
+  .detail-photo.small {
+    width: 96px;
+    height: 96px;
+    max-height: none;
+  }
+  .detail-grid .wide {
+    grid-column: 1 / -1;
+  }
+  .history-title {
+    margin: 16px 0 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .history {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .history li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-subtle);
+    font-variant-numeric: tabular-nums;
+  }
+  .contact-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+</style>

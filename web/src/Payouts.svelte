@@ -1,11 +1,16 @@
 <script lang="ts">
+  import { MessageCircle, Phone, Plus } from "lucide-svelte";
   import { onCta } from "./cta.svelte";
   import { post, put } from "./api";
+  import { createFormStack } from "./form-stack.svelte";
   import { statusDot } from "./labels";
-  import type { Data, Field, Row } from "./types";
+  import { parseMoneyStrict, telHref, whatsappHref } from "./masks";
+  import type { Data, FormSpec, Notify, Row, SearchSeed } from "./types";
   import { competenceLabel, dateBR, money } from "./ui";
   import CompetenceBar from "./ui/CompetenceBar.svelte";
-  import FormModal from "./ui/FormModal.svelte";
+  import Drawer from "./ui/Drawer.svelte";
+  import FormHost from "./ui/FormHost.svelte";
+  import Select from "./ui/Select.svelte";
 
   let {
     ctaTick,
@@ -15,55 +20,97 @@
     notify,
     competence,
     setCompetence,
+    confirmAction,
+    seed = null,
   }: {
     ctaTick: number;
     data: Data;
     t: (s: string) => string;
     reload: () => Promise<void>;
-    notify: (msg: string, error?: boolean) => void;
+    notify: Notify;
     competence: string;
     setCompetence: (c: string) => void;
+    confirmAction: (msg: string, action: () => Promise<void>) => void;
+    seed?: SearchSeed | null;
   } = $props();
+
+  const stack = createFormStack();
   onCta(
     () => ctaTick,
     () => void generatePayouts(),
   );
 
-  let selected = $state<Row | null>(null);
-  let form = $state<{
-    title: string;
-    fields: Field[];
-    initial: Row;
-    submit: (v: Record<string, string | number>) => Promise<void>;
-  } | null>(null);
-  function payoutForm(row: Row) {
-    form = {
+  let search = $state("");
+  let statusFilter = $state("all");
+  let selectedId = $state<string | null>(null);
+  let generating = $state(false);
+  let appliedSeed = -1;
+
+  $effect(() => {
+    if (seed && seed.nonce !== appliedSeed && seed.section === "payouts") {
+      appliedSeed = seed.nonce;
+      search = seed.term;
+    }
+  });
+
+  const payouts = $derived.by(() => {
+    const q = search.trim().toLowerCase();
+    return data.payouts.filter((row) => {
+      if (statusFilter !== "all" && row.status !== statusFilter) return false;
+      const text =
+        `${row.ownerName ?? ""} ${row.propertyCode ?? ""} ${row.propertyTitle ?? ""}`.toLowerCase();
+      return text.includes(q);
+    });
+  });
+  const selected = $derived(
+    data.payouts.find((row) => String(row.id) === selectedId) ?? null,
+  );
+
+  function payoutForm(row: Row): FormSpec {
+    const max = Number(row.grossCents);
+    return {
       title: t("Ajustar o repasse"),
       fields: [
         {
           key: "deductionsCents",
           label: "Descontos (R$)",
           type: "money",
+          min: 0,
+          max,
           hint: "Manutenção, IPTU ou outro desconto do proprietário.",
+          validate: (value) => {
+            if (!value.trim()) return "";
+            const cents = parseMoneyStrict(value);
+            if (cents === null) return "Valor inválido.";
+            if (cents > max) return "Os descontos não podem passar do bruto.";
+            return "";
+          },
         },
         { key: "notes", label: "Observações", type: "textarea" },
       ],
-      initial: row,
+      initial: {
+        deductionsCents: Number(row.deductionsCents ?? 0),
+        notes: row.notes ?? "",
+      },
       submit: async (values) => {
         await put(`/api/payouts/${row.id}`, values);
         notify(t("Repasse ajustado."));
-        selected = null;
         await reload();
+        return String(row.id);
       },
     };
   }
+
   async function generatePayouts() {
+    if (generating) return;
+    generating = true;
     try {
       const result = await post<{ created: number }>("/api/payouts/generate", {
         competence,
       });
       notify(
         `${result.created} ${t("repasses gerados para")} ${competenceLabel(competence)}.`,
+        result.created > 0 ? "success" : "info",
       );
       await reload();
     } catch (err) {
@@ -71,24 +118,77 @@
         err instanceof Error ? err.message : t("Algo falhou aqui dentro."),
         true,
       );
+    } finally {
+      generating = false;
     }
+  }
+
+  function payPayout(row: Row) {
+    confirmAction(
+      t("Marcar esse repasse como pago? Essa ação não pode ser desfeita."),
+      async () => {
+        await post(`/api/payouts/${row.id}/pay`, {});
+        selectedId = null;
+        await reload();
+      },
+    );
   }
 </script>
 
 <CompetenceBar {competence} {setCompetence} />
 <div class="toolbar">
+  <input
+    class="input search"
+    placeholder={t("Buscar por proprietário ou imóvel…")}
+    aria-label={t("Buscar por proprietário ou imóvel…")}
+    bind:value={search}
+  />
+  <Select
+    bind:value={statusFilter}
+    options={[
+      { value: "all", label: t("Todos os estados") },
+      { value: "pending", label: t("Pendente") },
+      { value: "paid", label: t("Pago") },
+    ]}
+    label={t("Estado")}
+  />
+  <span class="spacer"></span>
+  <button
+    type="button"
+    class="btn"
+    disabled={generating}
+    aria-busy={generating}
+    onclick={() => void generatePayouts()}
+  >
+    <Plus size={14} aria-hidden="true" />{t("Gerar repasses do mês")}
+  </button>
+</div>
+<div class="toolbar sub">
   <span class="muted"
     >{t(
       "Repassar ao proprietário o aluguel recebido, menos a taxa de administração.",
     )}</span
   >
-  <span class="spacer"></span>
 </div>
 {#if data.payouts.length === 0}
   <div class="empty">
     <strong>{t("Nenhum repasse neste mês.")}</strong>{t(
       "Gerar os repasses a partir dos aluguéis recebidos.",
     )}
+  </div>
+{:else if payouts.length === 0}
+  <div class="empty">
+    <strong>{t("Nenhum repasse com esses filtros.")}</strong>
+    <div class="empty-action">
+      <button
+        type="button"
+        class="btn"
+        onclick={() => {
+          search = "";
+          statusFilter = "all";
+        }}>{t("Limpar filtros")}</button
+      >
+    </div>
   </div>
 {:else}
   <div class="table-wrap">
@@ -102,10 +202,11 @@
         ></thead
       >
       <tbody>
-        {#each data.payouts as row (row.id)}
+        {#each payouts as row (row.id)}
           <tr
-            class:selected={selected?.id === row.id}
-            onclick={() => (selected = row)}
+            class:clickable={true}
+            class:selected={selectedId === row.id}
+            onclick={() => (selectedId = String(row.id))}
           >
             <td
               ><div class="cell-main">
@@ -138,20 +239,34 @@
     </table>
   </div>
 {/if}
+
 {#if selected}
-  <section class="detail">
-    <div class="detail-head">
-      <h3>{selected.ownerName} · {competenceLabel(competence)}</h3>
-      <button
-        class="icon-btn"
-        aria-label={t("Fechar")}
-        onclick={() => (selected = null)}>×</button
-      >
-    </div>
+  <Drawer
+    title={String(selected.ownerName)}
+    subtitle={`${selected.propertyCode} · ${selected.propertyTitle} · ${competenceLabel(competence)}`}
+    {t}
+    onclose={() => (selectedId = null)}
+  >
     <dl class="detail-grid">
       <div>
         <dt>{t("Chave Pix do proprietário")}</dt>
         <dd>{selected.ownerPixKey || "—"}</dd>
+      </div>
+      <div>
+        <dt>{t("Recebido")}</dt>
+        <dd>{money(selected.grossCents)}</dd>
+      </div>
+      <div>
+        <dt>{t("Taxa")}</dt>
+        <dd>
+          {money(selected.adminFeeCents)} ({(
+            Number(selected.adminFeeBp) / 100
+          ).toLocaleString("pt-BR")}%)
+        </dd>
+      </div>
+      <div>
+        <dt>{t("Descontos")}</dt>
+        <dd>{money(selected.deductionsCents)}</dd>
       </div>
       <div>
         <dt>{t("Líquido")}</dt>
@@ -162,37 +277,78 @@
         <dd>{selected.paidAt ? dateBR(selected.paidAt) : "—"}</dd>
       </div>
       <div>
+        <dt>{t("Estado")}</dt>
+        <dd>
+          <span class="chip"
+            ><span class="dot {statusDot(String(selected.status))}"
+            ></span>{selected.status === "paid"
+              ? t("Pago")
+              : t("Pendente")}</span
+          >
+        </dd>
+      </div>
+      <div class="wide">
         <dt>{t("Observações")}</dt>
         <dd>{selected.notes || "—"}</dd>
       </div>
     </dl>
-    {#if selected.status === "pending"}
-      <div class="detail-actions">
-        <button class="btn" onclick={() => selected && payoutForm(selected)}
+    {#if selected.ownerPhone}
+      <div class="contact-row">
+        <a class="btn" href={telHref(String(selected.ownerPhone))}>
+          <Phone size={14} aria-hidden="true" />{t("Ligar")}
+        </a>
+        <a
+          class="btn"
+          href={whatsappHref(String(selected.ownerPhone))}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <MessageCircle size={14} aria-hidden="true" />{t("WhatsApp")}
+        </a>
+      </div>
+    {/if}
+    <div class="detail-actions">
+      {#if selected.status === "pending"}
+        <button
+          type="button"
+          class="btn"
+          onclick={() => void stack.open(payoutForm(selected))}
           >{t("Ajustar descontos")}</button
         >
         <button
+          type="button"
           class="btn btn-primary"
-          onclick={async () => {
-            await post(`/api/payouts/${selected?.id}/pay`, {});
-            notify(t("Repasse pago."));
-            selected = null;
-            await reload();
-          }}>{t("Marcar como pago")}</button
+          onclick={() => payPayout(selected)}>{t("Marcar como pago")}</button
         >
-      </div>
-    {/if}
-  </section>
+      {/if}
+      <a
+        class="btn"
+        href={`/api/payouts/${selected.id}/statement`}
+        target="_blank"
+        rel="noopener">{t("Extrato do repasse")}</a
+      >
+    </div>
+  </Drawer>
 {/if}
 
-{#if form}
-  <FormModal
-    title={form.title}
-    fields={form.fields}
-    initial={form.initial}
-    submitLabel={t("Salvar")}
-    {t}
-    onclose={() => (form = null)}
-    onsubmit={form.submit}
-  />
-{/if}
+<FormHost {stack} {t} />
+
+<style>
+  .toolbar.sub {
+    margin-top: -6px;
+  }
+  .empty-action {
+    margin-top: 12px;
+    display: flex;
+    justify-content: center;
+  }
+  .detail-grid .wide {
+    grid-column: 1 / -1;
+  }
+  .contact-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+</style>

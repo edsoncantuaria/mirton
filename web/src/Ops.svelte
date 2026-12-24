@@ -1,10 +1,15 @@
 <script lang="ts">
+  import { Plus } from "lucide-svelte";
   import { onCta } from "./cta.svelte";
-  import { del, post, put } from "./api";
+  import { del, post } from "./api";
+  import { createFormStack } from "./form-stack.svelte";
+  import { inspectionSpec, ticketSpec } from "./forms";
   import { labelOf, opt, statusDot } from "./labels";
-  import type { Data, Field, Row } from "./types";
-  import { dateBR, money } from "./ui";
-  import FormModal from "./ui/FormModal.svelte";
+  import type { Data, FormSpec, Notify, Row, SearchSeed } from "./types";
+  import { dateBR, money, todayISO } from "./ui";
+  import Drawer from "./ui/Drawer.svelte";
+  import FormHost from "./ui/FormHost.svelte";
+  import Select from "./ui/Select.svelte";
 
   let {
     ctaTick,
@@ -14,78 +19,60 @@
     reload,
     notify,
     confirmAction,
+    seed = null,
   }: {
     ctaTick: number;
     section: "inspections" | "tickets";
     data: Data;
     t: (s: string) => string;
     reload: () => Promise<void>;
-    notify: (msg: string, error?: boolean) => void;
+    notify: Notify;
     confirmAction: (msg: string, action: () => Promise<void>) => void;
+    seed?: SearchSeed | null;
   } = $props();
+
+  const stack = createFormStack();
+  const ctx = () => ({
+    t,
+    getData: () => data,
+    reload,
+    notify,
+    stack,
+  });
   onCta(
     () => ctaTick,
-    () => (section === "inspections" ? inspectionForm() : ticketForm()),
+    () => {
+      if (section === "inspections") openInspection();
+      else openTicket();
+    },
   );
 
-  let selected = $state<Row | null>(null);
-  let form = $state<{
-    title: string;
-    fields: Field[];
-    initial: Row;
-    submit: (v: Record<string, string | number>) => Promise<void>;
-  } | null>(null);
-  const propertyOptions = $derived(
-    data.properties.map((p) => ({
-      value: String(p.id),
-      label: `${p.code} · ${p.title}`,
-    })),
-  );
+  let search = $state("");
+  let statusFilter = $state("all");
+  let selectedId = $state<string | null>(null);
+  let applying = $state(false);
+  let appliedSeed = -1;
+
+  $effect(() => {
+    if (section === "inspections" || section === "tickets") selectedId = null;
+  });
+  $effect(() => {
+    if (seed && seed.nonce !== appliedSeed && seed.section === section) {
+      appliedSeed = seed.nonce;
+      search = seed.term;
+    }
+  });
+
+  const INSPECTION_KINDS = opt([
+    ["entry", "Entrada"],
+    ["exit", "Saída"],
+    ["periodic", "Periódica"],
+  ]);
   const INSPECTION_STATUS = opt([
     ["scheduled", "Agendada"],
     ["draft", "Rascunho"],
     ["done", "Concluída"],
     ["cancelled", "Cancelada"],
-  ]);
-  async function act(run: () => Promise<unknown>, okMsg: string) {
-    try {
-      await run();
-      notify(okMsg);
-      selected = null;
-      await reload();
-    } catch (err) {
-      notify(
-        err instanceof Error ? err.message : t("Algo falhou aqui dentro."),
-        true,
-      );
-    }
-  }
-  function rescheduleForm(row: Row) {
-    form = {
-      title: t("Remarcar a vistoria"),
-      fields: [
-        { key: "heldOn", label: "Nova data", type: "date", required: true },
-      ],
-      initial: { heldOn: row.heldOn },
-      submit: async (values) => {
-        await post(`/api/inspections/${row.id}/status`, {
-          status: "scheduled",
-          heldOn: values.heldOn,
-        });
-        notify(t("Vistoria remarcada."));
-        selected = null;
-        await reload();
-      },
-    };
-  }
-  const setInspection = (row: Row, status: string, okMsg: string) =>
-    act(() => post(`/api/inspections/${row.id}/status`, { status }), okMsg);
-  const setTicket = (row: Row, status: string, okMsg: string) =>
-    act(() => post(`/api/tickets/${row.id}/status`, { status }), okMsg);
-  const INSPECTION_KINDS = opt([
-    ["entry", "Entrada"],
-    ["exit", "Saída"],
-    ["periodic", "Periódica"],
   ]);
   const CONDITIONS = opt([
     ["ok", "Bom"],
@@ -109,49 +96,89 @@
     ["tenant", "Inquilino"],
     ["agency", "Imobiliária"],
   ]);
-  function inspectionForm(row?: Row) {
-    form = {
-      title: row ? t("Editar a vistoria") : t("Fazer uma vistoria"),
+
+  const inspections = $derived.by(() => {
+    const q = search.trim().toLowerCase();
+    return data.inspections.filter((row) => {
+      if (statusFilter !== "all" && row.status !== statusFilter) return false;
+      const text =
+        `${row.propertyCode ?? ""} ${row.propertyTitle ?? ""} ${row.inspector ?? ""} ${row.notes ?? ""}`.toLowerCase();
+      return text.includes(q);
+    });
+  });
+  const tickets = $derived.by(() => {
+    const q = search.trim().toLowerCase();
+    return data.tickets.filter((row) => {
+      if (statusFilter !== "all" && row.status !== statusFilter) return false;
+      const text =
+        `${row.title ?? ""} ${row.category ?? ""} ${row.propertyCode ?? ""} ${row.propertyTitle ?? ""}`.toLowerCase();
+      return text.includes(q);
+    });
+  });
+  const selectedInspection = $derived(
+    section === "inspections"
+      ? (data.inspections.find((i) => String(i.id) === selectedId) ?? null)
+      : null,
+  );
+  const selectedTicket = $derived(
+    section === "tickets"
+      ? (data.tickets.find((i) => String(i.id) === selectedId) ?? null)
+      : null,
+  );
+  const inspectionContract = $derived(
+    selectedInspection?.contractId
+      ? data.contracts.find(
+          (c) => String(c.id) === String(selectedInspection.contractId),
+        )
+      : null,
+  );
+
+  function openInspection(row?: Row) {
+    void stack.open(inspectionSpec(ctx(), row));
+  }
+  function openTicket(row?: Row) {
+    void stack.open(ticketSpec(ctx(), row));
+  }
+  function errorMessage(err: unknown) {
+    return err instanceof Error ? err.message : t("Algo falhou aqui dentro.");
+  }
+
+  async function act(run: () => Promise<unknown>, okMsg: string, close = true) {
+    if (applying) return;
+    applying = true;
+    try {
+      await run();
+      notify(okMsg);
+      if (close) selectedId = null;
+      await reload();
+    } catch (err) {
+      notify(errorMessage(err), true);
+    } finally {
+      applying = false;
+    }
+  }
+
+  function rescheduleForm(row: Row): FormSpec {
+    return {
+      title: t("Remarcar a vistoria"),
       fields: [
-        {
-          key: "propertyId",
-          label: "Imóvel",
-          type: "select",
-          required: true,
-          options: propertyOptions,
-        },
-        {
-          key: "kind",
-          label: "Tipo",
-          type: "select",
-          options: INSPECTION_KINDS,
-        },
-        { key: "heldOn", label: "Data", type: "date", required: true },
-        { key: "inspector", label: "Vistoriador" },
-        {
-          key: "status",
-          label: "Estado",
-          type: "select",
-          options: INSPECTION_STATUS,
-        },
-        { key: "photo", label: "Foto geral", type: "photo" },
-        { key: "notes", label: "Observações", type: "textarea" },
+        { key: "heldOn", label: "Nova data", type: "date", required: true },
       ],
-      initial: row ?? {
-        propertyId: data.properties[0]?.id ?? "",
-        kind: "entry",
-        status: "scheduled",
-      },
+      initial: { heldOn: String(row.heldOn ?? todayISO()) },
       submit: async (values) => {
-        if (row) await put(`/api/inspections/${row.id}`, values);
-        else await post("/api/inspections", values);
-        notify(t("Vistoria salva."));
+        await post(`/api/inspections/${row.id}/status`, {
+          status: "scheduled",
+          heldOn: values.heldOn,
+        });
+        notify(t("Vistoria remarcada."));
         await reload();
+        return String(row.id);
       },
     };
   }
-  function itemForm(inspection: Row) {
-    form = {
+
+  function itemForm(inspection: Row): FormSpec {
+    return {
       title: t("Adicionar um item da vistoria"),
       fields: [
         { key: "room", label: "Cômodo", required: true },
@@ -169,76 +196,84 @@
       submit: async (values) => {
         await post(`/api/inspections/${inspection.id}/items`, values);
         notify(t("Item registrado."));
-        selected = null;
         await reload();
       },
     };
   }
-  function ticketForm(row?: Row) {
-    form = {
-      title: row ? t("Editar o chamado") : t("Abrir um chamado"),
-      fields: [
-        {
-          key: "propertyId",
-          label: "Imóvel",
-          type: "select",
-          required: true,
-          options: propertyOptions,
-        },
-        { key: "title", label: "Título", required: true },
-        {
-          key: "category",
-          label: "Categoria",
-          hint: "Hidráulica, elétrica, pintura…",
-        },
-        {
-          key: "priority",
-          label: "Prioridade",
-          type: "select",
-          options: PRIORITIES,
-        },
-        {
-          key: "status",
-          label: "Estado",
-          type: "select",
-          options: TICKET_STATUS,
-        },
-        {
-          key: "responsible",
-          label: "Quem paga",
-          type: "select",
-          options: RESPONSIBLE,
-        },
-        { key: "costCents", label: "Custo (R$)", type: "money" },
-        { key: "openedOn", label: "Aberto em", type: "date" },
-        { key: "photo", label: "Foto do problema", type: "photo" },
-        { key: "description", label: "Descrição", type: "textarea" },
-      ],
-      initial: row ?? {
-        propertyId: data.properties[0]?.id ?? "",
-        priority: "normal",
-        status: "open",
-        responsible: "agency",
-      },
-      submit: async (values) => {
-        if (row) await put(`/api/tickets/${row.id}`, values);
-        else await post("/api/tickets", values);
-        notify(t("Chamado salvo."));
+
+  function cancelInspection(row: Row) {
+    confirmAction(
+      t("Cancelar essa vistoria? Os itens registrados continuam salvos."),
+      async () => {
+        await post(`/api/inspections/${row.id}/status`, {
+          status: "cancelled",
+        });
+        selectedId = null;
         await reload();
       },
-    };
+    );
+  }
+  function cancelTicket(row: Row) {
+    confirmAction(t("Cancelar esse chamado?"), async () => {
+      await post(`/api/tickets/${row.id}/status`, { status: "cancelled" });
+      selectedId = null;
+      await reload();
+    });
+  }
+  function deleteTicket(row: Row) {
+    confirmAction(t("Apagar esse chamado?"), async () => {
+      await del(`/api/tickets/${row.id}`);
+      selectedId = null;
+      await reload();
+    });
+  }
+  function deleteItem(item: Row) {
+    confirmAction(t("Remover esse item da vistoria?"), async () => {
+      await del(`/api/inspection-items/${item.id}`);
+      await reload();
+    });
+  }
+  function clearFilters() {
+    search = "";
+    statusFilter = "all";
   }
 </script>
 
 {#if section === "inspections"}
   <div class="toolbar">
+    <input
+      class="input search"
+      placeholder={t("Buscar por imóvel ou vistoriador…")}
+      aria-label={t("Buscar por imóvel ou vistoriador…")}
+      bind:value={search}
+    />
+    <Select
+      bind:value={statusFilter}
+      options={[
+        { value: "all", label: t("Todos os estados") },
+        ...INSPECTION_STATUS.map((o) => ({ ...o, label: t(o.label) })),
+      ]}
+      label={t("Estado")}
+    />
     <span class="spacer"></span>
+    <button type="button" class="btn" onclick={() => openInspection()}>
+      <Plus size={14} aria-hidden="true" />{t("Nova vistoria")}
+    </button>
   </div>
   {#if data.inspections.length === 0}
     <div class="empty">
       <strong>{t("Nenhuma vistoria aqui ainda.")}</strong>{t(
         "Registrar a vistoria de entrada com fotos e itens.",
       )}
+    </div>
+  {:else if inspections.length === 0}
+    <div class="empty">
+      <strong>{t("Nenhuma vistoria com esses filtros.")}</strong>
+      <div class="empty-action">
+        <button type="button" class="btn" onclick={clearFilters}
+          >{t("Limpar filtros")}</button
+        >
+      </div>
     </div>
   {:else}
     <div class="table-wrap">
@@ -251,10 +286,11 @@
           ></thead
         >
         <tbody>
-          {#each data.inspections as row (row.id)}
+          {#each inspections as row (row.id)}
             <tr
-              class:selected={selected?.id === row.id}
-              onclick={() => (selected = row)}
+              class:clickable={true}
+              class:selected={selectedId === row.id}
+              onclick={() => (selectedId = String(row.id))}
             >
               <td
                 ><div class="cell-main">
@@ -286,121 +322,41 @@
       </table>
     </div>
   {/if}
-  {#if selected && section === "inspections"}
-    {@const items =
-      data.inspections.find((i) => i.id === selected?.id)?.items ?? []}
-    <section class="detail">
-      <div class="detail-head">
-        <h3>
-          {t("Vistoria de")}
-          {t(labelOf(INSPECTION_KINDS, selected.kind)).toLowerCase()} · {selected.propertyCode}
-        </h3>
-        <button
-          class="icon-btn"
-          aria-label={t("Fechar")}
-          onclick={() => (selected = null)}>×</button
-        >
-      </div>
-      {#if items.length === 0}
-        <p class="muted">{t("Nenhum item registrado nesta vistoria ainda.")}</p>
-      {:else}
-        <div class="table-wrap" style="margin-top:10px">
-          <table style="min-width:0">
-            <thead
-              ><tr
-                ><th>{t("Cômodo")}</th><th>{t("Item")}</th><th>{t("Estado")}</th
-                ><th>{t("Observações")}</th><th></th></tr
-              ></thead
-            >
-            <tbody>
-              {#each items as item (item.id)}
-                <tr>
-                  <td
-                    ><div class="cell-main">
-                      {#if item.photo}<img
-                          class="thumb"
-                          src={String(item.photo)}
-                          alt=""
-                        />{/if}<strong>{item.room}</strong>
-                    </div></td
-                  >
-                  <td>{item.item}</td>
-                  <td
-                    ><span class="chip"
-                      ><span class="dot {statusDot(String(item.condition))}"
-                      ></span>{t(labelOf(CONDITIONS, item.condition))}</span
-                    ></td
-                  >
-                  <td>{item.notes || "—"}</td>
-                  <td
-                    ><button
-                      class="btn-link"
-                      onclick={async () => {
-                        await del(`/api/inspection-items/${item.id}`);
-                        await reload();
-                      }}>{t("Remover")}</button
-                    ></td
-                  >
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        </div>
-      {/if}
-      <div class="detail-actions">
-        <button
-          class="btn"
-          onclick={() => inspectionForm(selected ?? undefined)}
-          >{t("Editar")}</button
-        >
-        {#if selected.status !== "done" && selected.status !== "cancelled"}
-          <button
-            class="btn"
-            onclick={() => selected && rescheduleForm(selected)}
-            >{t("Remarcar")}</button
-          >
-          <button
-            class="btn"
-            onclick={() =>
-              selected &&
-              setInspection(selected, "done", t("Vistoria concluída."))}
-            >{t("Concluir a vistoria")}</button
-          >
-          <button
-            class="btn"
-            onclick={() =>
-              confirmAction(
-                t(
-                  "Cancelar essa vistoria? Os itens registrados continuam salvos.",
-                ),
-                async () => {
-                  if (selected)
-                    await post(`/api/inspections/${selected.id}/status`, {
-                      status: "cancelled",
-                    });
-                  selected = null;
-                  await reload();
-                },
-              )}>{t("Cancelar a vistoria")}</button
-          >
-        {/if}
-        <button
-          class="btn btn-primary"
-          onclick={() => selected && itemForm(selected)}
-          >{t("Adicionar um item")}</button
-        >
-      </div>
-    </section>
-  {/if}
 {:else}
   <div class="toolbar">
+    <input
+      class="input search"
+      placeholder={t("Buscar por título, categoria ou imóvel…")}
+      aria-label={t("Buscar por título, categoria ou imóvel…")}
+      bind:value={search}
+    />
+    <Select
+      bind:value={statusFilter}
+      options={[
+        { value: "all", label: t("Todos os estados") },
+        ...TICKET_STATUS.map((o) => ({ ...o, label: t(o.label) })),
+      ]}
+      label={t("Estado")}
+    />
     <span class="spacer"></span>
+    <button type="button" class="btn" onclick={() => openTicket()}>
+      <Plus size={14} aria-hidden="true" />{t("Novo chamado")}
+    </button>
   </div>
   {#if data.tickets.length === 0}
     <div class="empty">
       <strong>{t("Nenhum chamado aqui ainda.")}</strong>{t(
         "Abrir chamados de manutenção com foto e custo.",
       )}
+    </div>
+  {:else if tickets.length === 0}
+    <div class="empty">
+      <strong>{t("Nenhum chamado com esses filtros.")}</strong>
+      <div class="empty-action">
+        <button type="button" class="btn" onclick={clearFilters}
+          >{t("Limpar filtros")}</button
+        >
+      </div>
     </div>
   {:else}
     <div class="table-wrap">
@@ -415,10 +371,11 @@
           ></thead
         >
         <tbody>
-          {#each data.tickets as row (row.id)}
+          {#each tickets as row (row.id)}
             <tr
-              class:selected={selected?.id === row.id}
-              onclick={() => (selected = row)}
+              class:clickable={true}
+              class:selected={selectedId === row.id}
+              onclick={() => (selectedId = String(row.id))}
             >
               <td
                 ><div class="cell-main">
@@ -461,80 +418,289 @@
       </table>
     </div>
   {/if}
-  {#if selected && section === "tickets"}
-    <section class="detail">
-      <div class="detail-head">
-        <h3>{selected.title}</h3>
-        <button
-          class="icon-btn"
-          aria-label={t("Fechar")}
-          onclick={() => (selected = null)}>×</button
-        >
-      </div>
-      <dl class="detail-grid">
-        <div>
-          <dt>{t("Imóvel")}</dt>
-          <dd>{selected.propertyCode} · {selected.propertyTitle}</dd>
-        </div>
-        <div>
-          <dt>{t("Descrição")}</dt>
-          <dd>{selected.description || "—"}</dd>
-        </div>
-        <div>
-          <dt>{t("Custo")}</dt>
-          <dd>{money(selected.costCents)}</dd>
-        </div>
-        <div>
-          <dt>{t("Concluído em")}</dt>
-          <dd>{selected.doneOn ? dateBR(selected.doneOn) : "—"}</dd>
-        </div>
-      </dl>
-      <div class="detail-actions">
-        <button class="btn" onclick={() => ticketForm(selected ?? undefined)}
-          >{t("Editar")}</button
-        >
-        {#if selected.status === "open"}
-          <button
-            class="btn"
-            onclick={() =>
-              selected &&
-              setTicket(selected, "in_progress", t("Chamado em andamento."))}
-            >{t("Iniciar o chamado")}</button
-          >
-        {/if}
-        {#if selected.status === "open" || selected.status === "in_progress"}
-          <button
-            class="btn btn-primary"
-            onclick={() =>
-              selected && setTicket(selected, "done", t("Chamado concluído."))}
-            >{t("Concluir o chamado")}</button
-          >
-          <button
-            class="btn"
-            onclick={() =>
-              confirmAction(t("Cancelar esse chamado?"), async () => {
-                if (selected)
-                  await post(`/api/tickets/${selected.id}/status`, {
-                    status: "cancelled",
-                  });
-                selected = null;
-                await reload();
-              })}>{t("Cancelar o chamado")}</button
-          >
-        {/if}
-      </div>
-    </section>
-  {/if}
 {/if}
 
-{#if form}
-  <FormModal
-    title={form.title}
-    fields={form.fields}
-    initial={form.initial}
-    submitLabel={t("Salvar")}
+{#if selectedInspection}
+  <Drawer
+    title={`${t("Vistoria de")} ${t(labelOf(INSPECTION_KINDS, selectedInspection.kind)).toLowerCase()} · ${selectedInspection.propertyCode}`}
+    subtitle={`${selectedInspection.propertyTitle} · ${dateBR(selectedInspection.heldOn)}`}
     {t}
-    onclose={() => (form = null)}
-    onsubmit={form.submit}
-  />
+    onclose={() => (selectedId = null)}
+  >
+    <dl class="detail-grid">
+      <div>
+        <dt>{t("Imóvel")}</dt>
+        <dd>
+          {selectedInspection.propertyCode} · {selectedInspection.propertyTitle}
+        </dd>
+      </div>
+      <div>
+        <dt>{t("Contrato")}</dt>
+        <dd>
+          {inspectionContract
+            ? `${inspectionContract.propertyCode} · ${inspectionContract.tenantName}`
+            : "—"}
+        </dd>
+      </div>
+      <div>
+        <dt>{t("Data")}</dt>
+        <dd>{dateBR(selectedInspection.heldOn)}</dd>
+      </div>
+      <div>
+        <dt>{t("Vistoriador")}</dt>
+        <dd>{selectedInspection.inspector || "—"}</dd>
+      </div>
+      <div>
+        <dt>{t("Estado")}</dt>
+        <dd>
+          <span class="chip"
+            ><span class="dot {statusDot(String(selectedInspection.status))}"
+            ></span>{t(
+              labelOf(INSPECTION_STATUS, selectedInspection.status),
+            )}</span
+          >
+        </dd>
+      </div>
+      <div class="wide">
+        <dt>{t("Observações")}</dt>
+        <dd>{selectedInspection.notes || "—"}</dd>
+      </div>
+    </dl>
+    {#if selectedInspection.photo}
+      <img
+        class="detail-photo"
+        src={String(selectedInspection.photo)}
+        alt={t("Foto geral")}
+      />
+    {/if}
+    <h4 class="history-title">{t("Itens da vistoria")}</h4>
+    {#if selectedInspection.items.length === 0}
+      <p class="muted">{t("Nenhum item registrado nesta vistoria ainda.")}</p>
+    {:else}
+      <div class="table-wrap" style="margin-top:8px">
+        <table style="min-width:0">
+          <thead
+            ><tr
+              ><th>{t("Cômodo")}</th><th>{t("Item")}</th><th>{t("Estado")}</th
+              ><th>{t("Observações")}</th><th></th></tr
+            ></thead
+          >
+          <tbody>
+            {#each selectedInspection.items as item (item.id)}
+              <tr>
+                <td
+                  ><div class="cell-main">
+                    {#if item.photo}<img
+                        class="thumb"
+                        src={String(item.photo)}
+                        alt=""
+                      />{/if}<strong>{item.room}</strong>
+                  </div></td
+                >
+                <td>{item.item}</td>
+                <td
+                  ><span class="chip"
+                    ><span class="dot {statusDot(String(item.condition))}"
+                    ></span>{t(labelOf(CONDITIONS, item.condition))}</span
+                  ></td
+                >
+                <td>{item.notes || "—"}</td>
+                <td
+                  ><button
+                    type="button"
+                    class="btn-link"
+                    onclick={() => deleteItem(item)}>{t("Remover")}</button
+                  ></td
+                >
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+    {/if}
+    <div class="detail-actions">
+      <button
+        type="button"
+        class="btn btn-primary"
+        onclick={() => void stack.open(itemForm(selectedInspection))}
+        >{t("Adicionar um item")}</button
+      >
+      <button
+        type="button"
+        class="btn"
+        onclick={() => openInspection(selectedInspection)}>{t("Editar")}</button
+      >
+      <a
+        class="btn"
+        href={`/api/inspections/${selectedInspection.id}/report`}
+        target="_blank"
+        rel="noopener">{t("Laudo da vistoria")}</a
+      >
+      {#if selectedInspection.status !== "done" && selectedInspection.status !== "cancelled"}
+        <button
+          type="button"
+          class="btn"
+          onclick={() => void stack.open(rescheduleForm(selectedInspection))}
+          >{t("Remarcar")}</button
+        >
+        <button
+          type="button"
+          class="btn"
+          disabled={applying}
+          onclick={() =>
+            act(
+              () =>
+                post(`/api/inspections/${selectedInspection.id}/status`, {
+                  status: "done",
+                }),
+              t("Vistoria concluída."),
+            )}>{t("Concluir a vistoria")}</button
+        >
+        <button
+          type="button"
+          class="btn btn-danger"
+          onclick={() => cancelInspection(selectedInspection)}
+          >{t("Cancelar a vistoria")}</button
+        >
+      {/if}
+    </div>
+  </Drawer>
+{:else if selectedTicket}
+  <Drawer
+    title={String(selectedTicket.title)}
+    subtitle={`${selectedTicket.propertyCode} · ${selectedTicket.propertyTitle}`}
+    {t}
+    onclose={() => (selectedId = null)}
+  >
+    {#if selectedTicket.photo}
+      <img
+        class="detail-photo"
+        src={String(selectedTicket.photo)}
+        alt={String(selectedTicket.title)}
+      />
+    {/if}
+    <dl class="detail-grid">
+      <div>
+        <dt>{t("Imóvel")}</dt>
+        <dd>{selectedTicket.propertyCode} · {selectedTicket.propertyTitle}</dd>
+      </div>
+      <div>
+        <dt>{t("Categoria")}</dt>
+        <dd>{selectedTicket.category}</dd>
+      </div>
+      <div>
+        <dt>{t("Prioridade")}</dt>
+        <dd>{t(labelOf(PRIORITIES, selectedTicket.priority))}</dd>
+      </div>
+      <div>
+        <dt>{t("Quem paga")}</dt>
+        <dd>{t(labelOf(RESPONSIBLE, selectedTicket.responsible))}</dd>
+      </div>
+      <div>
+        <dt>{t("Custo")}</dt>
+        <dd>{money(selectedTicket.costCents)}</dd>
+      </div>
+      <div>
+        <dt>{t("Aberto em")}</dt>
+        <dd>{dateBR(selectedTicket.openedOn)}</dd>
+      </div>
+      <div>
+        <dt>{t("Concluído em")}</dt>
+        <dd>
+          {selectedTicket.doneOn ? dateBR(selectedTicket.doneOn) : "—"}
+        </dd>
+      </div>
+      <div>
+        <dt>{t("Estado")}</dt>
+        <dd>
+          <span class="chip"
+            ><span class="dot {statusDot(String(selectedTicket.status))}"
+            ></span>{t(labelOf(TICKET_STATUS, selectedTicket.status))}</span
+          >
+        </dd>
+      </div>
+      <div class="wide">
+        <dt>{t("Descrição")}</dt>
+        <dd>{selectedTicket.description || "—"}</dd>
+      </div>
+    </dl>
+    <div class="detail-actions">
+      <button
+        type="button"
+        class="btn"
+        onclick={() => openTicket(selectedTicket)}>{t("Editar")}</button
+      >
+      {#if selectedTicket.status === "open"}
+        <button
+          type="button"
+          class="btn"
+          disabled={applying}
+          onclick={() =>
+            act(
+              () =>
+                post(`/api/tickets/${selectedTicket.id}/status`, {
+                  status: "in_progress",
+                }),
+              t("Chamado em andamento."),
+            )}>{t("Iniciar o chamado")}</button
+        >
+      {/if}
+      {#if selectedTicket.status === "open" || selectedTicket.status === "in_progress"}
+        <button
+          type="button"
+          class="btn btn-primary"
+          disabled={applying}
+          onclick={() =>
+            act(
+              () =>
+                post(`/api/tickets/${selectedTicket.id}/status`, {
+                  status: "done",
+                }),
+              t("Chamado concluído."),
+            )}>{t("Concluir o chamado")}</button
+        >
+        <button
+          type="button"
+          class="btn btn-danger"
+          onclick={() => cancelTicket(selectedTicket)}
+          >{t("Cancelar o chamado")}</button
+        >
+      {/if}
+      <button
+        type="button"
+        class="btn btn-danger"
+        onclick={() => deleteTicket(selectedTicket)}>{t("Apagar")}</button
+      >
+    </div>
+  </Drawer>
 {/if}
+
+<FormHost {stack} {t} />
+
+<style>
+  .empty-action {
+    margin-top: 12px;
+    display: flex;
+    justify-content: center;
+  }
+  .detail-photo {
+    width: 100%;
+    max-height: 220px;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    margin-bottom: 12px;
+    display: block;
+  }
+  .detail-grid .wide {
+    grid-column: 1 / -1;
+  }
+  .history-title {
+    margin: 16px 0 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+</style>

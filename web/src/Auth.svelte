@@ -30,6 +30,7 @@
 
   async function submit(event: Event) {
     event.preventDefault();
+    if (busy) return;
     busy = true;
     error = "";
     message = "";

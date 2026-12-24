@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Ellipsis, X } from "lucide-svelte";
+  import { modalLayer } from "./layers";
   import { NAV, type Section } from "./nav";
 
   let {
@@ -12,7 +13,9 @@
 <nav class="bottom-bar" aria-label={t("Navegação")}>
   {#each NAV.slice(0, 4) as item (item.id)}
     <button
+      type="button"
       class:active={section === item.id}
+      aria-current={section === item.id ? "page" : undefined}
       onclick={() => (section = item.id)}
     >
       <item.icon size={18} strokeWidth={1.75} aria-hidden="true" />
@@ -20,7 +23,10 @@
     </button>
   {/each}
   <button
+    type="button"
     class:active={NAV.slice(4).some((n) => n.id === section)}
+    aria-haspopup="dialog"
+    aria-expanded={moreOpen}
     onclick={() => (moreOpen = true)}
   >
     <Ellipsis size={18} strokeWidth={1.75} aria-hidden="true" />
@@ -28,37 +34,47 @@
   </button>
 </nav>
 {#if moreOpen}
-  <div class="overlay" role="presentation" onclick={() => (moreOpen = false)}>
+  <div
+    class="overlay"
+    role="presentation"
+    onclick={(event) =>
+      event.target === event.currentTarget && (moreOpen = false)}
+  >
     <div
       class="modal more-modal"
       role="dialog"
+      aria-modal="true"
       aria-label={t("Mais")}
-      onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => e.key === "Escape" && (moreOpen = false)}
       tabindex="-1"
+      use:modalLayer={() => (moreOpen = false)}
     >
       <div class="modal-head">
         <h2>{t("Mais")}</h2>
         <button
+          type="button"
           class="icon-btn"
           aria-label={t("Fechar")}
           onclick={() => (moreOpen = false)}
           ><X size={16} aria-hidden="true" /></button
         >
       </div>
-      <div class="more-grid">
-        {#each NAV.slice(4) as item (item.id)}
-          <button
-            class="btn btn-ghost"
-            onclick={() => {
-              section = item.id;
-              moreOpen = false;
-            }}
-          >
-            <item.icon size={16} strokeWidth={1.75} aria-hidden="true" />
-            {t(item.label)}
-          </button>
-        {/each}
+      <div class="modal-body">
+        <div class="more-grid">
+          {#each NAV.slice(4) as item (item.id)}
+            <button
+              type="button"
+              class="btn btn-ghost"
+              class:active={section === item.id}
+              onclick={() => {
+                section = item.id;
+                moreOpen = false;
+              }}
+            >
+              <item.icon size={16} strokeWidth={1.75} aria-hidden="true" />
+              {t(item.label)}
+            </button>
+          {/each}
+        </div>
       </div>
     </div>
   </div>
@@ -67,6 +83,9 @@
 <style>
   .bottom-bar {
     display: none;
+  }
+  .more-modal {
+    width: min(420px, 100%);
   }
   .more-grid {
     display: grid;
@@ -77,6 +96,10 @@
     justify-content: center;
     gap: 8px;
     min-height: 44px;
+  }
+  .more-grid .btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
   }
   @media (max-width: 720px) {
     .bottom-bar {

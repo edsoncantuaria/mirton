@@ -1,5 +1,8 @@
 <script lang="ts">
   import { Ellipsis, Plus, Search } from "lucide-svelte";
+  import { tick } from "svelte";
+  import { pushLayer } from "./layers";
+  import { onlyDigits } from "./masks";
   import { CTA, MORE_NAV, PRIMARY_NAV, type Section } from "./nav";
   import type { Data, Me } from "./types";
   import LanguagePicker from "./ui/LanguagePicker.svelte";
@@ -15,6 +18,7 @@
     onCta,
     onCompany,
     onLogout,
+    onPick = (next, _term) => (section = next),
   }: {
     section: Section;
     t: (s: string) => string;
@@ -25,28 +29,41 @@
     onCta: () => void;
     onCompany: () => void;
     onLogout: () => void;
+    onPick?: (section: Section, term: string) => void;
   } = $props();
 
   let menu = $state<"more" | "account" | null>(null);
   let query = $state("");
   let searchOpen = $state(false);
+  let searchInput: HTMLInputElement | undefined = $state();
   const cta = $derived(CTA[section]);
+  const trimmed = $derived(query.trim());
   const results = $derived.by(() => {
-    const q = query.trim().toLowerCase();
+    const q = trimmed.toLowerCase();
     if (q.length < 2) return [];
+    const digits = onlyDigits(q);
     const out: { label: string; section: Section }[] = [];
     for (const row of data.properties)
       if (
-        `${row.code} ${row.title} ${row.neighborhood} ${row.city}`
+        `${row.code} ${row.title} ${row.neighborhood} ${row.city} ${row.zip ?? ""}`
           .toLowerCase()
-          .includes(q)
+          .includes(q) ||
+        (digits.length >= 2 &&
+          onlyDigits(String(row.zip ?? "")).includes(digits))
       )
         out.push({
           label: `${row.code} · ${row.title}`,
           section: "properties",
         });
     for (const row of data.people)
-      if (`${row.name} ${row.email} ${row.phone}`.toLowerCase().includes(q))
+      if (
+        `${row.name} ${row.email} ${row.phone ?? ""} ${row.document ?? ""}`
+          .toLowerCase()
+          .includes(q) ||
+        (digits.length >= 2 &&
+          (onlyDigits(String(row.phone ?? "")).includes(digits) ||
+            onlyDigits(String(row.document ?? "")).includes(digits)))
+      )
         out.push({ label: String(row.name), section: "people" });
     for (const row of data.contracts)
       if (
@@ -64,52 +81,86 @@
     section = next;
     menu = null;
   }
-  function away(e: MouseEvent) {
-    if (!(e.target as HTMLElement).closest(".pop-root")) menu = null;
+  function pickResult(result: { label: string; section: Section }) {
+    onPick(result.section, trimmed);
+    query = "";
+    searchOpen = false;
   }
-</script>
+  function openSearch() {
+    searchOpen = !searchOpen;
+    if (searchOpen) tick().then(() => searchInput?.focus());
+  }
 
-<svelte:window
-  onclick={away}
-  onkeydown={(e) => {
-    if (e.key === "Escape") {
+  $effect(() => {
+    if (!menu) return;
+    const off = pushLayer(() => (menu = null));
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest(".pop-root")) return;
       menu = null;
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => {
+      off();
+      document.removeEventListener("pointerdown", onPointerDown, true);
+    };
+  });
+
+  $effect(() => {
+    if (!searchOpen) return;
+    const off = pushLayer(() => (searchOpen = false));
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest(".mast-search")) return;
       searchOpen = false;
-    }
-  }}
-/>
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => {
+      off();
+      document.removeEventListener("pointerdown", onPointerDown, true);
+    };
+  });
+</script>
 
 <header class="masthead">
   <div class="mast-search">
     <button
       class="icon-btn search-toggle"
       aria-label={t("Buscar imóvel, pessoa ou contrato")}
-      onclick={() => (searchOpen = !searchOpen)}
-      ><Search size={17} aria-hidden="true" /></button
+      aria-expanded={searchOpen}
+      onclick={openSearch}><Search size={17} aria-hidden="true" /></button
     >
     <span class="global-search" class:open={searchOpen}>
       <Search size={14} aria-hidden="true" />
       <input
+        bind:this={searchInput}
         class="input"
         type="search"
         placeholder={t("Buscar imóvel, pessoa ou contrato")}
         aria-label={t("Buscar imóvel, pessoa ou contrato")}
         bind:value={query}
       />
-      {#if results.length}
-        <span class="pop pop-left" role="listbox">
-          {#each results as result (result.label + result.section)}
-            <button
-              role="option"
-              aria-selected="false"
-              onclick={() => {
-                section = result.section;
-                query = "";
-                searchOpen = false;
-              }}>{result.label}</button
-            >
-          {/each}
-        </span>
+      {#if trimmed.length >= 2}
+        {#if results.length}
+          <span
+            class="pop pop-left"
+            role="listbox"
+            aria-label={t("Resultados")}
+          >
+            {#each results as result (result.label + result.section)}
+              <button
+                type="button"
+                role="option"
+                aria-selected="false"
+                onclick={() => pickResult(result)}>{result.label}</button
+              >
+            {/each}
+          </span>
+        {:else}
+          <span class="pop pop-left search-empty" role="status">
+            {t("Nenhum resultado.")}
+          </span>
+        {/if}
       {/if}
     </span>
   </div>
@@ -243,7 +294,7 @@
     color: var(--muted);
     cursor: pointer;
     white-space: nowrap;
-    transition: color 140ms ease;
+    background: none;
   }
   .dest-item::after {
     content: "";
@@ -255,7 +306,7 @@
     background: var(--accent);
     transform: scaleX(0);
     transform-origin: left;
-    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 220ms var(--ease-natural);
   }
   .dest-item:hover {
     color: var(--text);
@@ -306,7 +357,7 @@
     position: absolute;
     right: 0;
     top: calc(100% + 6px);
-    z-index: 60;
+    z-index: 400;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--r);
@@ -315,7 +366,13 @@
     min-width: 200px;
     display: grid;
     transform-origin: top;
-    animation: pop-settle 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: pop-settle 160ms var(--ease-natural);
+  }
+  .search-empty {
+    padding: 10px;
+    color: var(--muted);
+    font-size: 12px;
+    min-width: 260px;
   }
   /* Menu solto do gatilho assenta no quadro: opacity e translateY curtos */
   @keyframes pop-settle {

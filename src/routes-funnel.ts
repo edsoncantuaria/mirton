@@ -22,6 +22,7 @@ import {
   id,
   isCompetence,
   isDate,
+  isTime,
   nowIso,
   todaySP,
 } from "./util.js";
@@ -84,6 +85,59 @@ export function funnelRoutes(app: App): void {
     );
     return c.json({ lead: { id: leadId } }, 201);
   });
+  app.put("/api/leads/:id", async (c: Ctx) => {
+    const leadId = param(c, "id");
+    ownRow(c, "leads", "id", leadId, "esse interessado");
+    const input = await body<Record<string, unknown>>(c);
+    const propertyId = optionalText(input.propertyId, 80);
+    if (propertyId) ownRow(c, "properties", "id", propertyId, "esse imóvel");
+    const email = optionalText(input.email, 200).toLowerCase();
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
+      throw new HttpError(400, "E-mail não parece válido.");
+    deps(c).db.run(
+      `UPDATE leads SET property_id = ?, name = ?, email = ?, phone = ?,
+       photo = ?, source = ?, stage = ?, notes = ?
+       WHERE id = ? AND company_id = ?`,
+      propertyId || null,
+      requireText(input.name, "o nome do interessado"),
+      email,
+      optionalText(input.phone, 30),
+      checkPhoto(input.photo),
+      optionalText(input.source, 80),
+      requireChoice(input.stage ?? "new", "a etapa", [
+        "new",
+        "visit_scheduled",
+        "proposal",
+        "approved",
+        "lost",
+      ]),
+      optionalText(input.notes, 1000),
+      leadId,
+      session(c).companyId,
+    );
+    return c.json({ lead: { id: leadId } });
+  });
+  app.delete("/api/leads/:id", (c: Ctx) => {
+    const leadId = param(c, "id");
+    ownRow(c, "leads", "id", leadId, "esse interessado");
+    const used = deps(c).db.get<{ n: number }>(
+      `SELECT (SELECT COUNT(*) FROM visits WHERE lead_id = ?)
+       + (SELECT COUNT(*) FROM proposals WHERE lead_id = ?) AS n`,
+      leadId,
+      leadId,
+    );
+    if (used && used.n > 0)
+      throw new HttpError(
+        409,
+        "Interessado com visita ou proposta não pode ser apagado; mantenha o histórico.",
+      );
+    deps(c).db.run(
+      "DELETE FROM leads WHERE id = ? AND company_id = ?",
+      leadId,
+      session(c).companyId,
+    );
+    return c.json({ ok: true });
+  });
   app.put("/api/leads/:id/stage", async (c: Ctx) => {
     const leadId = param(c, "id");
     ownRow(c, "leads", "id", leadId, "esse interessado");
@@ -110,6 +164,9 @@ export function funnelRoutes(app: App): void {
     ownRow(c, "properties", "id", propertyId, "esse imóvel");
     const visitOn = optionalText(input.visitOn, 10);
     if (!isDate(visitOn)) throw new HttpError(400, "A data não fecha.");
+    const visitTime = optionalText(input.visitTime, 5);
+    if (visitTime && !isTime(visitTime))
+      throw new HttpError(400, "O horário da visita é hh:mm.");
     const visitId = id("vst");
     deps(c).db.tx(() => {
       deps(c).db.run(
@@ -120,7 +177,7 @@ export function funnelRoutes(app: App): void {
         leadId,
         propertyId,
         visitOn,
-        optionalText(input.visitTime, 5),
+        visitTime,
         requireChoice(input.status ?? "scheduled", "o estado", [
           "scheduled",
           "done",
@@ -138,6 +195,49 @@ export function funnelRoutes(app: App): void {
       );
     });
     return c.json({ visit: { id: visitId } }, 201);
+  });
+  app.put("/api/visits/:id", async (c: Ctx) => {
+    const visitId = param(c, "id");
+    ownRow(c, "visits", "id", visitId, "essa visita");
+    const input = await body<Record<string, unknown>>(c);
+    const leadId = optionalText(input.leadId, 80);
+    const propertyId = optionalText(input.propertyId, 80);
+    ownRow(c, "leads", "id", leadId, "esse interessado");
+    ownRow(c, "properties", "id", propertyId, "esse imóvel");
+    const visitOn = optionalText(input.visitOn, 10);
+    if (!isDate(visitOn)) throw new HttpError(400, "A data não fecha.");
+    const visitTime = optionalText(input.visitTime, 5);
+    if (visitTime && !isTime(visitTime))
+      throw new HttpError(400, "O horário da visita é hh:mm.");
+    deps(c).db.run(
+      `UPDATE visits SET lead_id = ?, property_id = ?, visit_on = ?,
+       visit_time = ?, status = ?, notes = ?
+       WHERE id = ? AND company_id = ?`,
+      leadId,
+      propertyId,
+      visitOn,
+      visitTime,
+      requireChoice(input.status ?? "scheduled", "o estado", [
+        "scheduled",
+        "done",
+        "cancelled",
+        "no_show",
+      ]),
+      optionalText(input.notes, 500),
+      visitId,
+      session(c).companyId,
+    );
+    return c.json({ visit: { id: visitId } });
+  });
+  app.delete("/api/visits/:id", (c: Ctx) => {
+    const visitId = param(c, "id");
+    ownRow(c, "visits", "id", visitId, "essa visita");
+    deps(c).db.run(
+      "DELETE FROM visits WHERE id = ? AND company_id = ?",
+      visitId,
+      session(c).companyId,
+    );
+    return c.json({ ok: true });
   });
   app.put("/api/visits/:id/status", async (c: Ctx) => {
     const visitId = param(c, "id");
@@ -162,6 +262,9 @@ export function funnelRoutes(app: App): void {
     const propertyId = optionalText(input.propertyId, 80);
     ownRow(c, "leads", "id", leadId, "esse interessado");
     ownRow(c, "properties", "id", propertyId, "esse imóvel");
+    const validUntil = optionalText(input.validUntil, 10);
+    if (validUntil && !isDate(validUntil))
+      throw new HttpError(400, "A validade da proposta não fecha.");
     const proposalId = id("pro");
     deps(c).db.tx(() => {
       deps(c).db.run(
@@ -185,7 +288,7 @@ export function funnelRoutes(app: App): void {
           "accepted",
           "refused",
         ]),
-        optionalText(input.validUntil, 10),
+        validUntil,
         optionalText(input.notes, 1000),
         nowIso(),
       );
@@ -197,6 +300,64 @@ export function funnelRoutes(app: App): void {
       );
     });
     return c.json({ proposal: { id: proposalId } }, 201);
+  });
+  app.put("/api/proposals/:id", async (c: Ctx) => {
+    const proposalId = param(c, "id");
+    ownRow(c, "proposals", "id", proposalId, "essa proposta");
+    const input = await body<Record<string, unknown>>(c);
+    const leadId = optionalText(input.leadId, 80);
+    const propertyId = optionalText(input.propertyId, 80);
+    ownRow(c, "leads", "id", leadId, "esse interessado");
+    ownRow(c, "properties", "id", propertyId, "esse imóvel");
+    const validUntil = optionalText(input.validUntil, 10);
+    if (validUntil && !isDate(validUntil))
+      throw new HttpError(400, "A validade da proposta não fecha.");
+    deps(c).db.run(
+      `UPDATE proposals SET lead_id = ?, property_id = ?, rent_offer_cents = ?,
+       guarantee = ?, status = ?, valid_until = ?, notes = ?
+       WHERE id = ? AND company_id = ?`,
+      leadId,
+      propertyId,
+      requireInt(input.rentOfferCents, "o aluguel proposto", 1, 100_000_000),
+      requireChoice(input.guarantee ?? "fiador", "a garantia", [
+        "fiador",
+        "seguro",
+        "caucao",
+        "titulo",
+        "nenhuma",
+      ]),
+      requireChoice(input.status ?? "sent", "o estado", [
+        "sent",
+        "accepted",
+        "refused",
+      ]),
+      validUntil,
+      optionalText(input.notes, 1000),
+      proposalId,
+      session(c).companyId,
+    );
+    return c.json({ proposal: { id: proposalId } });
+  });
+  app.delete("/api/proposals/:id", (c: Ctx) => {
+    const proposalId = param(c, "id");
+    const proposal = ownRow<{ status: string }>(
+      c,
+      "proposals",
+      "status",
+      proposalId,
+      "essa proposta",
+    );
+    if (proposal.status === "accepted")
+      throw new HttpError(
+        409,
+        "Proposta aceita faz parte do contrato; mantenha o histórico.",
+      );
+    deps(c).db.run(
+      "DELETE FROM proposals WHERE id = ? AND company_id = ?",
+      proposalId,
+      session(c).companyId,
+    );
+    return c.json({ ok: true });
   });
   app.put("/api/proposals/:id/status", async (c: Ctx) => {
     const proposalId = param(c, "id");
